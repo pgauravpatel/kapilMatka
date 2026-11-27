@@ -1,0 +1,49 @@
+.social-contact-icons {
+  position: fixed;
+  right: 12px;
+  bottom: 105px;
+  z-index: 20;
+  display: grid;
+  gap: 10px;
+}
+
+.social-contact-icon {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 2px 9px rgb(0 0 0 / 24%);
+  animation: social-icon-float 3s ease-in-out infinite;
+}
+
+.social-contact-icon svg {
+  width: 25px;
+  height: 25px;
+  fill: #fff;
+}
+
+.whatsapp-icon {
+  background: #25d366;
+}
+
+.telegram-icon {
+  background: #229ed9;
+  animation-delay: 0.35s;
+}
+
+@keyframes social-icon-float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .social-contact-icon {
+    animation: none;
+  }
+}

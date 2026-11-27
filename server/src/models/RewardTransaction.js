@@ -1,0 +1,3 @@
+import mongoose from 'mongoose';
+const schema=new mongoose.Schema({userId:{type:mongoose.Schema.Types.ObjectId,ref:'User',required:true,index:true},originalPostId:{type:mongoose.Schema.Types.ObjectId,ref:'ForumPost',index:true},congratulationId:{type:mongoose.Schema.Types.ObjectId,ref:'Congratulation'},type:{type:String,enum:['congratulation','adjustment','reward'],required:true},points:{type:Number,required:true},createdBy:{type:mongoose.Schema.Types.ObjectId,ref:'User'}},{timestamps:{createdAt:true,updatedAt:false},versionKey:false});schema.index({userId:1,createdAt:-1});
+export default mongoose.models.RewardTransaction||mongoose.model('RewardTransaction',schema);

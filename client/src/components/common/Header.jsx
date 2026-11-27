@@ -1,0 +1,4 @@
+import { useState } from 'react';
+import { Link, NavLink } from 'react-router-dom';
+import { useAuth } from '../../app/providers/AuthProvider';
+export default function Header(){const [open,setOpen]=useState(false);const {user}=useAuth();return <header className="site-header"><div className="header-inner"><Link className="brand" to="/"><strong>SATTA</strong><b>143</b></Link><button className="menu-button" onClick={()=>setOpen(!open)}>☰</button><nav className={open?'nav open':'nav'} onClick={()=>setOpen(false)}><NavLink to="/">Home</NavLink><NavLink to="/guessing-forum">Guessing Forum</NavLink><NavLink to="/experts-forum">Experts Forum</NavLink>{['admin','superadmin'].includes(user?.role)&&<NavLink to="/admin">Management</NavLink>}{user?.role==='marketOwner'&&<NavLink to="/market-owner">Market Management</NavLink>}{user?<Link to="/account">{user.username}</Link>:<Link to="/login">Login</Link>}</nav></div></header>}

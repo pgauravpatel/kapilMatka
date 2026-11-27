@@ -1,0 +1,56 @@
+.live-ank-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.live-ank-card {
+  height: 120px;
+  overflow: hidden;
+}
+
+.live-golden-ank {
+  display: grid;
+  height: 80px;
+  place-items: center;
+}
+
+.live-final-ank-viewport {
+  height: 80px;
+  overflow: hidden;
+}
+
+.live-final-ank-track {
+  animation: live-final-ank-scroll 32s linear infinite;
+}
+
+.live-final-ank-content {
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.4;
+}
+
+.live-ank-card:hover .live-final-ank-track,
+.live-ank-card:focus-within .live-final-ank-track {
+  animation-play-state: paused;
+}
+
+@keyframes live-final-ank-scroll {
+  to {
+    transform: translateY(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-final-ank-viewport {
+    overflow-y: auto;
+  }
+
+  .live-final-ank-track {
+    animation: none;
+    transform: none;
+  }
+
+  .live-final-ank-content[aria-hidden='true'] {
+    display: none;
+  }
+}

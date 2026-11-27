@@ -1,0 +1,50 @@
+# SATTA143 Backend
+
+Node.js, Express, MongoDB and Mongoose backend for SATTA143.
+
+## Setup
+
+```bash
+cd server
+npm install
+cp .env.example .env
+npm run dev
+```
+
+MongoDB must be available at `MONGODB_URI`. The API runs at `http://localhost:5000` by default. The live result watcher fetches the `.lv-mc` section from `https://dpbossresults.net/` on startup and then at `LIVE_RESULT_POLL_INTERVAL_MS` (default `60000`). It persists the most recent snapshot in MongoDB and serves it from `GET /api/results/live`.
+
+Set `LIVE_RESULT_POLL_INTERVAL_MS` in the server `.env` file to configure the fetch interval in milliseconds, for example `30000` for every 30 seconds. The homepage polls the local API at the same configured interval and renders all source entries; chart links are provided when a source market matches a configured market.
+
+## Scripts
+
+- `npm run dev` — development server with Nodemon
+- `npm start` — production-style server
+- `npm test` — Vitest and Supertest tests
+- `npm run test:watch` — watch tests
+- `npm run lint` — ESLint
+
+## Health
+
+`GET /api/health`
+
+```json
+{"success":true,"message":"SATTA143 API is running","data":{"status":"healthy","database":"disconnected"}}
+```
+
+## Structure
+
+The server is modularized with `config`, `models`, `routes`, `controllers`, `services`, `middleware`, `validators`, `integrations`, `workers`, `utils`, and `tests` directories.
+
+## Roles and initial Superadmin
+
+The supported roles are `user`, `expert`, `admin`, `superadmin`, and `marketOwner`. Public registration always creates a Normal User; role changes are available only through authenticated management APIs. Admin accounts can only be created by a Superadmin. Market Owner accounts are created alongside a market and are bound to that market.
+
+Create the initial Superadmin explicitly after configuring the server `.env`. Set `SUPERADMIN_USERNAME`, `SUPERADMIN_EMAIL`, `SUPERADMIN_MOBILE`, and `SUPERADMIN_PASSWORD` in the process environment, then run:
+
+```bash
+npm run create:superadmin
+```
+
+The command refuses to create another Superadmin if one already exists and never stores or prints the password in plaintext. Do not put initial credentials in source control.
+
+Admins and Superadmins manage users and markets at `/admin`. The Superadmin can create, edit, activate/deactivate, and delete Admin accounts. New markets are created together with a linked Market Owner login. Market Owners use `/market-owner` to publish validated open/close results; their market assignment is enforced for market, chart, and result APIs.

@@ -1,0 +1,3 @@
+import mongoose from 'mongoose';
+const schema=new mongoose.Schema({originalPostId:{type:mongoose.Schema.Types.ObjectId,ref:'ForumPost',required:true,unique:true,index:true},forumType:{type:String,enum:['guessing','experts'],required:true},recipientUserId:{type:mongoose.Schema.Types.ObjectId,ref:'User',required:true},awardedByUserId:{type:mongoose.Schema.Types.ObjectId,ref:'User',required:true},message:{type:String,required:true,trim:true},points:{type:Number,required:true,min:1}}, {timestamps:{createdAt:true,updatedAt:false},versionKey:false});
+export default mongoose.models.Congratulation||mongoose.model('Congratulation',schema);

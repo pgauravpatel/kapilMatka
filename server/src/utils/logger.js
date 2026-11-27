@@ -1,0 +1,3 @@
+const levelPriority={debug:10,info:20,warn:30,error:40};
+function emit(level,message,details){const configured=String(process.env.LOG_LEVEL||'debug');if(levelPriority[level]<levelPriority[configured])return;const output={level,message,time:new Date().toISOString()};if(details instanceof Error)output.error={name:details.name,message:details.message};else if(details&&typeof details==='object')output.details=details;console[level==='debug'?'log':level](JSON.stringify(output))}
+export const logger={debug:(m,d)=>emit('debug',m,d),info:(m,d)=>emit('info',m,d),warn:(m,d)=>emit('warn',m,d),error:(m,d)=>emit('error',m,d)};

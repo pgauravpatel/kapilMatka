@@ -1,0 +1,1 @@
+export default function Pagination({page=1,setPage,total=3}){return <div className="pagination">{[...Array(total)].map((_,i)=><button key={i} className={page===i+1?'active':''} onClick={()=>setPage(i+1)}>{i+1}</button>)}</div>}
