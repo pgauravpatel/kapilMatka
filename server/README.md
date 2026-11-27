@@ -17,11 +17,16 @@ Set `LIVE_RESULT_POLL_INTERVAL_MS` in the server `.env` file to configure the fe
 
 ## Scripts
 
+- `npm run build` — sync market charts; deployment builds must provide `MONGODB_URI`
 - `npm run dev` — development server with Nodemon
 - `npm start` — production-style server
 - `npm test` — Vitest and Supertest tests
 - `npm run test:watch` — watch tests
 - `npm run lint` — ESLint
+
+Configure deployments to run `npm run build` from the `server` directory before
+starting the server. This runs `scripts/fetchMarketChart.js` on each deployment
+build and requires a reachable MongoDB instance during that build.
 
 ## Health
 

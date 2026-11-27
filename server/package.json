@@ -5,6 +5,7 @@
   "version": "1.0.0",
   "scripts": {
     "dev": "node node_modules/nodemon/bin/nodemon.js src/server.js",
+    "build": "node scripts/fetchMarketChart.js",
     "start": "node src/server.js",
     "test": "node node_modules/vitest/vitest.mjs run",
     "test:watch": "node node_modules/vitest/vitest.mjs",

@@ -717,6 +717,7 @@ async function main() {
 
   } catch (error) {
     console.error('\nSYNC ERROR:', error);
+    process.exitCode = 1;
 
   } finally {
     await mongoose.disconnect();
