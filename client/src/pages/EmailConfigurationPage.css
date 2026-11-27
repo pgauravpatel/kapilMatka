@@ -1,0 +1,83 @@
+.email-configuration-page h2 {
+  margin-top: 0;
+}
+
+.email-configuration-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.email-configuration-heading p,
+.email-configuration-page section p {
+  margin-top: 4px;
+}
+
+.email-configuration-status,
+.email-configuration-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.email-status {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 6px 10px;
+  font-size: 0.9rem;
+}
+
+.email-status--good {
+  background: #e7f6ec;
+  color: #176b36;
+}
+
+.email-status--pending {
+  background: #fff3da;
+  color: #825c00;
+}
+
+.email-configuration-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  align-items: end;
+  gap: 12px;
+}
+
+.email-configuration-form label,
+.email-sender-code label {
+  display: block;
+}
+
+.email-configuration-enable {
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+}
+
+.email-configuration-note {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.email-sender-code {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.email-sender-code label {
+  min-width: 220px;
+}
+
+@media (max-width: 520px) {
+  .email-configuration-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

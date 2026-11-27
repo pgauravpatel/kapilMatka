@@ -4,6 +4,8 @@ Node.js, Express, MongoDB and Mongoose backend for SATTA143.
 
 ## Setup
 
+Use Node.js 20 or newer.
+
 ```bash
 cd server
 npm install
@@ -27,6 +29,35 @@ Set `LIVE_RESULT_POLL_INTERVAL_MS` in the server `.env` file to configure the fe
 Configure deployments to run `npm run build` from the `server` directory before
 starting the server. This runs `scripts/fetchMarketChart.js` on each deployment
 build and requires a reachable MongoDB instance during that build.
+
+## Email OTP setup
+
+Email verification and password recovery use Gmail SMTP. Set
+`EMAIL_CREDENTIAL_ENCRYPTION_KEY` to a persistent 32-byte key encoded as 64
+hexadecimal characters before saving SMTP credentials. Generate one with:
+
+```bash
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+```
+
+In the Superadmin dashboard, open **Email Configuration**, use a Google App
+Password, and save the Gmail sender/SMTP username (they must match). Verify the
+SMTP connection and sender mailbox, then enable the service. Keep the encryption
+key stable across deploys; changing it makes the stored App Password unreadable.
+
+### Email and password APIs
+
+- `POST /api/auth/register` — request a registration code
+- `POST /api/auth/register/verify` — verify the code and create the account
+- `POST /api/auth/register/resend` — resend after the 60-second cooldown
+- `POST /api/auth/password/forgot` — request a reset code (generic response)
+- `POST /api/auth/password/forgot/verify` — verify code and receive a one-use reset token
+- `POST /api/auth/password/forgot/resend` — resend a reset code
+- `POST /api/auth/password/reset` — set a password using the reset token
+- `GET /api/admin/email-configuration` and `PUT /api/admin/email-configuration` — Superadmin-only settings
+- `POST /api/admin/email-configuration/test`
+- `POST /api/admin/email-configuration/verify-smtp`
+- `POST /api/admin/email-configuration/verify-sender` and `/verify-sender/confirm`
 
 ## Health
 

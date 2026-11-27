@@ -1,0 +1,470 @@
+import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
+import nodemailer from 'nodemailer';
+import EmailConfiguration from '../models/EmailConfiguration.js';
+import EmailOtp from '../models/EmailOtp.js';
+import { logger } from '../utils/logger.js';
+
+const CONFIG_ID = 'primary';
+let cachedTransporter;
+let cachedTransporterVersion;
+
+function getEncryptionKey(value) {
+  if (!/^[\da-f]{64}$/i.test(value || '')) {
+    throw Object.assign(
+      new Error('EMAIL_CREDENTIAL_ENCRYPTION_KEY must be 64 hexadecimal characters'),
+      { status: 503, code: 'EMAIL_ENCRYPTION_KEY_MISSING' },
+    );
+  }
+  return Buffer.from(value, 'hex');
+}
+
+export function encryptSmtpPassword(password, encryptionKey) {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv('aes-256-gcm', getEncryptionKey(encryptionKey), iv);
+  const ciphertext = Buffer.concat([
+    cipher.update(password, 'utf8'),
+    cipher.final(),
+  ]);
+  return [iv, cipher.getAuthTag(), ciphertext].map(part => part.toString('hex')).join(':');
+}
+
+function decryptSmtpPassword(encrypted, encryptionKey) {
+  const [ivHex, tagHex, ciphertextHex] = encrypted.split(':');
+  if (!ivHex || !tagHex || !ciphertextHex) {
+    throw Object.assign(new Error('Stored SMTP credentials are invalid'), {
+      status: 503,
+      code: 'EMAIL_CREDENTIALS_INVALID',
+    });
+  }
+  const decipher = createDecipheriv(
+    'aes-256-gcm',
+    getEncryptionKey(encryptionKey),
+    Buffer.from(ivHex, 'hex'),
+  );
+  decipher.setAuthTag(Buffer.from(tagHex, 'hex'));
+  return Buffer.concat([
+    decipher.update(Buffer.from(ciphertextHex, 'hex')),
+    decipher.final(),
+  ]).toString('utf8');
+}
+
+function validateGmailIdentity(config) {
+  if (config.provider === 'gmail' &&
+    config.senderEmail.toLowerCase() !== config.smtpUsername.toLowerCase()) {
+    throw Object.assign(
+      new Error('Gmail sender email must match the authenticated SMTP username'),
+      { status: 400, code: 'GMAIL_SENDER_MISMATCH' },
+    );
+  }
+}
+
+async function loadConfiguration(env, {
+  requireEnabled = false,
+  requireVerified = false,
+  requireSmtpVerified = false,
+} = {}) {
+  const config = await EmailConfiguration.findById(CONFIG_ID)
+    .select('+smtpPasswordEncrypted');
+  if (!config) {
+    throw Object.assign(new Error('Email service is not configured'), {
+      status: 503,
+      code: 'EMAIL_NOT_CONFIGURED',
+    });
+  }
+  if (requireEnabled && !config.enabled) {
+    throw Object.assign(new Error('Email service is disabled'), {
+      status: 503,
+      code: 'EMAIL_SERVICE_DISABLED',
+    });
+  }
+  if (requireVerified && !config.senderVerifiedAt) {
+    throw Object.assign(new Error('Sender email must be verified before sending email'), {
+      status: 503,
+      code: 'SENDER_NOT_VERIFIED',
+    });
+  }
+  if (requireSmtpVerified && !config.smtpVerifiedAt) {
+    throw Object.assign(new Error('SMTP connection must be verified before sending email'), {
+      status: 503,
+      code: 'SMTP_NOT_VERIFIED',
+    });
+  }
+  validateGmailIdentity(config);
+  return { config, password: decryptSmtpPassword(config.smtpPasswordEncrypted, env.EMAIL_CREDENTIAL_ENCRYPTION_KEY) };
+}
+
+function getTransporter(config, password) {
+  const version = [
+    config.updatedAt?.getTime(),
+    config.smtpHost,
+    config.smtpPort,
+    config.smtpUsername,
+    config.smtpPasswordEncrypted,
+  ].join(':');
+  if (cachedTransporter && cachedTransporterVersion === version) {
+    return cachedTransporter;
+  }
+
+  cachedTransporter?.close();
+  cachedTransporter = nodemailer.createTransport({
+    host: config.smtpHost,
+    port: config.smtpPort,
+    secure: config.smtpPort === 465,
+    auth: { user: config.smtpUsername, pass: password },
+  });
+  cachedTransporterVersion = version;
+  return cachedTransporter;
+}
+
+async function withTransporter(env, options, operation, callback) {
+  const { config, password } = await loadConfiguration(env, options);
+  const transporter = getTransporter(config, password);
+  try {
+    return await callback(transporter, config);
+  } catch (error) {
+    logger.error('Email operation failed', {
+      operation,
+      code: error.code,
+      responseCode: error.responseCode,
+    });
+    throw Object.assign(new Error('Email delivery failed. Check the SMTP configuration and try again.'), {
+      status: 503,
+      code: 'EMAIL_DELIVERY_FAILED',
+    });
+  }
+}
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, character => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  })[character]);
+}
+
+export function renderEmailTemplate({ title, message, code, buttonLabel }) {
+  const safeTitle = escapeHtml(title);
+  const safeMessage = escapeHtml(message);
+  const safeCode = code ? escapeHtml(code) : '';
+  return `<!doctype html><html><body style="margin:0;background:#f4f6f8;font-family:Arial,sans-serif;color:#20242a"><div style="max-width:560px;margin:32px auto;padding:28px;background:#fff;border-radius:12px"><h1 style="font-size:22px">${safeTitle}</h1><p>${safeMessage}</p>${safeCode ? `<p style="font-size:30px;font-weight:700;letter-spacing:8px">${safeCode}</p>` : ''}${buttonLabel ? `<p>${escapeHtml(buttonLabel)}</p>` : ''}<p style="color:#68707a;font-size:13px">This message was sent by SATTA143. If you did not request it, you can ignore this email.</p></div></body></html>`;
+}
+
+async function sendMail(env, {
+  to,
+  subject,
+  title,
+  message,
+  code,
+  requireEnabled,
+  requireVerified,
+  requireSmtpVerified,
+}) {
+  return withTransporter(
+    env,
+    { requireEnabled, requireVerified, requireSmtpVerified },
+    subject,
+    async (transporter, config) => transporter.sendMail({
+      from: { name: config.senderName, address: config.senderEmail },
+      to,
+      subject,
+      text: `${title}\n\n${message}${code ? `\n\n${code}` : ''}`,
+      html: renderEmailTemplate({ title, message, code }),
+    }),
+  );
+}
+
+export function sendOtpEmail(env, { to, code, purpose }) {
+  const title = purpose === 'REGISTER' ? 'Verify your SATTA143 account' : 'Reset your SATTA143 password';
+  return sendMail(env, {
+    to,
+    subject: title,
+    title,
+    message: 'Your verification code is below. It expires in 5 minutes.',
+    code,
+    requireEnabled: true,
+    requireVerified: true,
+    requireSmtpVerified: true,
+  });
+}
+
+export function sendSenderVerificationEmail(env, { to, code }) {
+  return sendMail(env, {
+    to,
+    subject: 'Verify SATTA143 sender email',
+    title: 'Verify your sender email',
+    message: 'Enter this code in the Superadmin email configuration page. It expires in 5 minutes.',
+    code,
+    requireEnabled: false,
+    requireVerified: false,
+  });
+}
+
+export function sendTestEmail(env, to) {
+  return sendMail(env, {
+    to,
+    subject: 'SATTA143 email configuration test',
+    title: 'Email delivery test',
+    message: 'Your SATTA143 SMTP configuration can send email.',
+    requireEnabled: false,
+    requireVerified: false,
+  });
+}
+
+export function verifySmtpConnection(env) {
+  return withTransporter(
+    env,
+    { requireEnabled: false, requireVerified: false },
+    'SMTP connection verification',
+    transporter => transporter.verify(),
+  );
+}
+
+export async function getStoredEmailConfiguration() {
+  return EmailConfiguration.findById(CONFIG_ID).select('+smtpPasswordEncrypted');
+}
+
+export async function saveEmailConfiguration(input, env) {
+  const existing = await getStoredEmailConfiguration();
+  const rawPassword = input.smtpPassword || '';
+  const smtpPassword = rawPassword.replace(/\s/g, '');
+  const smtpUsername = input.smtpUsername.trim().toLowerCase();
+  if (rawPassword && !smtpPassword) {
+    throw Object.assign(new Error('SMTP app password cannot contain only whitespace'), {
+      status: 400,
+      code: 'SMTP_PASSWORD_INVALID',
+    });
+  }
+  if (!smtpPassword && (!existing || existing.smtpUsername !== smtpUsername)) {
+    throw Object.assign(new Error('SMTP app password is required'), {
+      status: 400,
+      code: 'SMTP_PASSWORD_REQUIRED',
+    });
+  }
+
+  const configValues = {
+    provider: input.provider,
+    senderName: input.senderName.trim(),
+    senderEmail: input.senderEmail.trim().toLowerCase(),
+    smtpUsername,
+    smtpHost: input.smtpHost.trim().toLowerCase(),
+    smtpPort: input.smtpPort,
+    enabled: input.enabled,
+  };
+  validateGmailIdentity(configValues);
+  if (configValues.smtpHost !== 'smtp.gmail.com' ||
+    ![465, 587].includes(configValues.smtpPort)) {
+    throw Object.assign(new Error('Gmail SMTP host must be smtp.gmail.com and port must be 465 or 587'), {
+      status: 400,
+      code: 'INVALID_GMAIL_SMTP_SETTINGS',
+    });
+  }
+
+  const passwordEncrypted = smtpPassword
+    ? encryptSmtpPassword(smtpPassword, env.EMAIL_CREDENTIAL_ENCRYPTION_KEY)
+    : existing.smtpPasswordEncrypted;
+  const smtpChanged = !existing ||
+    Boolean(smtpPassword) ||
+    existing.smtpHost !== configValues.smtpHost ||
+    existing.smtpPort !== configValues.smtpPort ||
+    existing.smtpUsername !== configValues.smtpUsername;
+  const senderChanged = !existing ||
+    existing.senderEmail !== configValues.senderEmail;
+  const update = {
+    $set: {
+      ...configValues,
+      smtpPasswordEncrypted: passwordEncrypted,
+      ...(smtpChanged ? { smtpVerifiedAt: null } : {}),
+      ...(senderChanged ? { senderVerifiedAt: null } : {}),
+    },
+  };
+  if (senderChanged && existing) {
+    await EmailOtp.deleteOne({ email: existing.senderEmail, purpose: 'SENDER_VERIFY' });
+  }
+  const config = await EmailConfiguration.findOneAndUpdate(
+    { _id: CONFIG_ID },
+    update,
+    { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true },
+  ).select('+smtpPasswordEncrypted');
+  cachedTransporter?.close();
+  cachedTransporter = undefined;
+  cachedTransporterVersion = undefined;
+  return config;
+}
+
+export async function markSmtpConnectionVerified(env) {
+  const { config, password } = await loadConfiguration(env);
+  const transporter = getTransporter(config, password);
+  try {
+    await transporter.verify();
+  } catch (error) {
+    logger.error('Email operation failed', {
+      operation: 'SMTP connection verification',
+      code: error.code,
+      responseCode: error.responseCode,
+    });
+    throw Object.assign(new Error('SMTP connection verification failed. Check the SMTP configuration and try again.'), {
+      status: 503,
+      code: 'SMTP_VERIFICATION_FAILED',
+    });
+  }
+  const verified = await EmailConfiguration.findOneAndUpdate({
+    _id: CONFIG_ID,
+    updatedAt: config.updatedAt,
+    smtpHost: config.smtpHost,
+    smtpPort: config.smtpPort,
+    smtpUsername: config.smtpUsername,
+    smtpPasswordEncrypted: config.smtpPasswordEncrypted,
+  }, {
+    $set: { smtpVerifiedAt: new Date() },
+  }, { new: true }).select('+smtpPasswordEncrypted');
+  if (!verified) {
+    throw Object.assign(new Error('Email configuration changed during verification. Verify the connection again.'), {
+      status: 409,
+      code: 'EMAIL_CONFIGURATION_CHANGED',
+    });
+  }
+  return verified;
+}
+
+export async function sendSenderVerificationCode(env, code) {
+  const { config } = await loadConfiguration(env);
+  const now = new Date();
+  const otp = await EmailOtp.findOne({ email: config.senderEmail, purpose: 'SENDER_VERIFY' });
+  let pending;
+  const fields = {
+    otpHash: code.hash,
+    expiresAt: new Date(now.getTime() + 5 * 60_000),
+    lastSentAt: now,
+    attempts: 0,
+    verifiedAt: null,
+    deliveredAt: null,
+  };
+  if (otp) {
+    pending = await EmailOtp.findOneAndUpdate({
+      _id: otp._id,
+      $or: [
+        { lastSentAt: { $lte: new Date(now.getTime() - 60_000) } },
+        { expiresAt: { $lte: now } },
+      ],
+    }, { $set: fields }, { new: true });
+  } else {
+    try {
+      pending = await EmailOtp.create({
+        email: config.senderEmail,
+        purpose: 'SENDER_VERIFY',
+        ...fields,
+      });
+    } catch (error) {
+      if (error?.code === 11000) {
+        throw Object.assign(new Error('Wait 60 seconds before requesting another verification code'), {
+          status: 429,
+          code: 'SENDER_VERIFICATION_COOLDOWN',
+        });
+      }
+      throw error;
+    }
+  }
+  if (!pending) {
+    throw Object.assign(new Error('Wait 60 seconds before requesting another verification code'), {
+      status: 429,
+      code: 'SENDER_VERIFICATION_COOLDOWN',
+    });
+  }
+
+  try {
+    await sendSenderVerificationEmail(env, { to: config.senderEmail, code: code.value });
+  } catch (error) {
+    await EmailOtp.deleteOne({ _id: pending._id, otpHash: code.hash });
+    throw error;
+  }
+  const deliveryState = await EmailOtp.updateOne(
+    { _id: pending._id, otpHash: code.hash },
+    { $set: { deliveredAt: new Date() } },
+  );
+  if (deliveryState.matchedCount !== 1) {
+    throw Object.assign(new Error('Could not safely finalize sender verification'), {
+      status: 503,
+      code: 'EMAIL_OTP_STATUS_UPDATE_FAILED',
+    });
+  }
+  return config.senderEmail;
+}
+
+export async function confirmSenderVerification(hash) {
+  const now = new Date();
+  const config = await EmailConfiguration.findById(CONFIG_ID);
+  if (!config) {
+    throw Object.assign(new Error('Email service is not configured'), {
+      status: 503,
+      code: 'EMAIL_NOT_CONFIGURED',
+    });
+  }
+  const consumed = await EmailOtp.findOneAndDelete({
+    email: config.senderEmail,
+    purpose: 'SENDER_VERIFY',
+    otpHash: hash,
+    expiresAt: { $gt: now },
+    deliveredAt: { $ne: null },
+    attempts: { $lt: 5 },
+  });
+  if (!consumed) {
+    await EmailOtp.findOneAndUpdate({
+      email: config.senderEmail,
+      purpose: 'SENDER_VERIFY',
+      expiresAt: { $gt: now },
+      deliveredAt: { $ne: null },
+      attempts: { $lt: 5 },
+    }, { $inc: { attempts: 1 } });
+    throw Object.assign(new Error('Verification code is invalid or expired'), {
+      status: 400,
+      code: 'INVALID_SENDER_VERIFICATION_CODE',
+    });
+  }
+  const verified = await EmailConfiguration.findOneAndUpdate({
+    _id: CONFIG_ID,
+    senderEmail: config.senderEmail,
+  }, { $set: { senderVerifiedAt: now } }, { new: true })
+    .select('+smtpPasswordEncrypted');
+  if (!verified) {
+    throw Object.assign(new Error('Sender address changed during verification'), {
+      status: 409,
+      code: 'SENDER_ADDRESS_CHANGED',
+    });
+  }
+  return verified;
+}
+
+export async function testEmailConfiguration(env, recipient) {
+  return sendTestEmail(env, recipient);
+}
+
+export function getPublicEmailConfiguration(config) {
+  if (!config) {
+    return {
+      provider: 'gmail',
+      senderName: '',
+      senderEmail: '',
+      smtpUsername: '',
+      smtpHost: 'smtp.gmail.com',
+      smtpPort: 465,
+      enabled: false,
+      smtpPasswordConfigured: false,
+      smtpVerifiedAt: null,
+      senderVerifiedAt: null,
+    };
+  }
+  return {
+    provider: config.provider,
+    senderName: config.senderName,
+    senderEmail: config.senderEmail,
+    smtpUsername: config.smtpUsername,
+    smtpHost: config.smtpHost,
+    smtpPort: config.smtpPort,
+    enabled: config.enabled,
+    smtpPasswordConfigured: Boolean(config.smtpPasswordEncrypted),
+    smtpVerifiedAt: config.smtpVerifiedAt,
+    senderVerifiedAt: config.senderVerifiedAt,
+  };
+}

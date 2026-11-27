@@ -9,7 +9,8 @@ const schema=z.object({
   LOG_LEVEL:z.enum(['debug','info','warn','error']).default('debug'),
   LIVE_RESULT_POLL_INTERVAL_MS:z.coerce.number().int().positive().default(60000),
   JWT_SECRET:z.string().trim().min(32,{message:'JWT_SECRET must be at least 32 characters'}).default('satta143-development-secret-change-me-32'),
-  JWT_EXPIRES_IN:z.string().trim().default('7d')
+  JWT_EXPIRES_IN:z.string().trim().default('7d'),
+  EMAIL_CREDENTIAL_ENCRYPTION_KEY:z.string().trim().default('')
 });
 
 export function loadEnv(){const parsed=schema.safeParse(process.env);if(!parsed.success){throw new Error(`Environment validation failed: ${parsed.error.issues.map(i=>i.message).join(', ')}`)}return parsed.data}

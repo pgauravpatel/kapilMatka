@@ -69,6 +69,9 @@ export default function LoginPage() {
             <b>Register</b>
           </Link>
         </p>
+        <p style={{ textAlign: 'center' }}>
+          <Link to="/forgot-password"><b>Forgot password?</b></Link>
+        </p>
       </div>
     </main>
   );

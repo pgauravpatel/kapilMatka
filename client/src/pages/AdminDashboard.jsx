@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import api, { apiError } from '../services/api';
 import { useAuth } from '../app/providers/AuthProvider';
+import { Link } from 'react-router-dom';
 import './AdminDashboard.css';
 
 const blankAdmin = { username: '', email: '', mobile: '', password: '' };
@@ -180,6 +181,7 @@ export default function AdminDashboard() {
   return (
     <main className="page-wrap">
       <h1>{isSuperadmin ? 'Superadmin' : 'Admin'} Management</h1>
+      {isSuperadmin && <p><Link className="secondary-btn" to="/admin/email-configuration">Email Configuration</Link></p>}
       {error && <div className="panel error-text" role="alert">{error}</div>}
       {message && <div className="panel" role="status">{message}</div>}
 

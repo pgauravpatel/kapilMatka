@@ -13,11 +13,12 @@ export function AuthProvider({ children }) {
   },[]);
 
   const login=async (data)=>{const res=await api.post('/auth/login',data);setUser(res.data.data.user);return res.data.data.user};
-  const register=async (data)=>{const res=await api.post('/auth/register',data);setUser(res.data.data.user);return res.data.data.user};
+  const register=async (data)=>api.post('/auth/register',data);
+  const verifyRegistration=async (data)=>{const res=await api.post('/auth/register/verify',data);setUser(res.data.data.user);return res.data.data.user};
   const logout=async ()=>{try{await api.post('/auth/logout')}finally{setUser(null)}};
   const refresh=async ()=>{try{const res=await api.get('/auth/me');setUser(res.data.data.user);return res.data.data.user}catch(error){setUser(null);throw error}};
 
-  return <AuthContext.Provider value={{user,setUser,login,logout,register,refresh,loading,isAuthenticated:!!user,apiError}}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{user,setUser,login,logout,register,verifyRegistration,refresh,loading,isAuthenticated:!!user,apiError}}>{children}</AuthContext.Provider>;
 }
 export const useAuth=()=>useContext(AuthContext);
 export default AuthProvider;

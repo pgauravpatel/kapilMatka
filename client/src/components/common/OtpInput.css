@@ -1,0 +1,25 @@
+.otp-input {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 16px 0;
+}
+
+.otp-input .input {
+  width: 44px;
+  height: 48px;
+  padding: 4px;
+  text-align: center;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+@media (max-width: 380px) {
+  .otp-input {
+    gap: 5px;
+  }
+
+  .otp-input .input {
+    width: 39px;
+  }
+}

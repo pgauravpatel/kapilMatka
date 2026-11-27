@@ -21,6 +21,7 @@ const userSchema = new mongoose.Schema({
     },
   },
   status: { type: String, enum: ['active', 'disabled', 'banned'], default: 'active' },
+  emailVerified: { type: Boolean, default: true },
   pointsBalance: { type: Number, min: 0, default: 0 },
 }, { timestamps: true, versionKey: false });
 
