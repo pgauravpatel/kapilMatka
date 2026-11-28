@@ -33,14 +33,32 @@ router.get("/", authenticateOptional, async (req, res, next) => {
       .lean();
     const ids = markets.flatMap((market) => [market._id, market._id.toString()]);
     const latestRecords = await MarketChartData.collection.aggregate([
-      { $match: { marketId: { $in: ids } } },
-      { $addFields: { _sortDate: { $convert: { input: "$resultDate", to: "date", onError: null, onNull: null } } } },
-      { $match: { _sortDate: { $ne: null } } },
-      { $sort: { _sortDate: -1 } },
-      { $group: { _id: { $toString: "$marketId" }, result: { $first: "$$ROOT" } } },
-      { $replaceRoot: { newRoot: "$result" } },
-      { $project: { _sortDate: 0 } },
-    ]).toArray();
+  { $match: { marketId: { $in: ids } } },
+  {
+    $addFields: {
+      _sortDate: {
+        $convert: {
+          input: "$resultDate",
+          to: "date",
+          onError: null,
+          onNull: null
+        }
+      }
+    }
+  },
+  { $match: { _sortDate: { $ne: null } } },
+  { $sort: { _sortDate: -1 } },
+  {
+    $group: {
+      _id: { $toString: "$marketId" },
+      result: { $first: "$$ROOT" }
+    }
+  },
+  { $replaceRoot: { newRoot: "$result" } },
+  { $project: { _sortDate: 0 } }
+], {
+  allowDiskUse: true
+}).toArray();
     const latest = new Map(latestRecords.map((record) => [record.marketId.toString(), record]));
     res.json({
       success: true,

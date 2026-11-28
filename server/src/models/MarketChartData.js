@@ -38,6 +38,6 @@ const schema = new mongoose.Schema({
   collection: 'MarketChartData'
 });
 
-schema.index({ marketId: 1, resultDate: 1 }, { unique: true });
+schema.index({ marketId: 1, resultDate: -1 }, { unique: true });
 
 export default mongoose.models.MarketChartData || mongoose.model('MarketChartData', schema);
