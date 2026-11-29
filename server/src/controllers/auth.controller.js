@@ -134,7 +134,23 @@ export async function me(req, res) {
   res.status(200).json({ success: true, data: { user } });
 }
 
-export async function logout(_req, res) {
-  res.clearCookie('authToken', { path: '/' });
-  res.status(200).json({ success: true, message: 'Logged out successfully', data: {} });
+
+export async function logout(req, res) {
+  const isProduction =
+    req.app.locals.env.NODE_ENV === 'production';
+
+  res.clearCookie('authToken', {
+    httpOnly: true,
+    sameSite: isProduction ? 'none' : 'lax',
+    secure: isProduction,
+    path: '/',
+  });
+
+  res.set('Cache-Control', 'no-store');
+
+  return res.status(200).json({
+    success: true,
+    message: 'Logged out successfully',
+    data: {},
+  });
 }
