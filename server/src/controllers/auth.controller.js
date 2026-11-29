@@ -12,11 +12,14 @@ import {
   verifyPasswordResetOtp,
 } from '../services/emailOtp.service.js';
 
+
 function setAuthCookie(res, token, env) {
+  const isProduction = env.NODE_ENV === 'production';
+
   res.cookie('authToken', token, {
     httpOnly: true,
-    sameSite: 'lax',
-    secure: env.NODE_ENV === 'production',
+    sameSite: isProduction ? 'none' : 'lax',
+    secure: isProduction,
     maxAge: 7 * 24 * 60 * 60 * 1000,
     path: '/',
   });
