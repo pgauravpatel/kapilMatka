@@ -27,6 +27,7 @@ function validateOwner(owner) {
 }
 
 
+
 router.get("/", authenticateOptional, async (req, res, next) => {
   try {
     const markets = await Market.find({ isActive: true })
@@ -38,56 +39,61 @@ router.get("/", authenticateOptional, async (req, res, next) => {
       market._id.toString()
     ]);
 
-    const latestRecords = await MarketChartData.collection.aggregate(
-      [
-        {
-          $match: {
-            marketId: { $in: ids }
-          }
-        },
-        {
-          $addFields: {
-            _sortDate: {
-              $convert: {
-                input: "$resultDate",
-                to: "date",
-                onError: null,
-                onNull: null
-              }
+    const pipeline = [
+      {
+        $match: {
+          marketId: { $in: ids }
+        }
+      },
+      {
+        $addFields: {
+          _sortDate: {
+            $convert: {
+              input: "$resultDate",
+              to: "date",
+              onError: null,
+              onNull: null
             }
           }
-        },
-        {
-          $match: {
-            _sortDate: { $ne: null }
-          }
-        },
-        {
-          $sort: {
-            _sortDate: -1
-          }
-        },
-        {
-          $group: {
-            _id: { $toString: "$marketId" },
-            result: { $first: "$$ROOT" }
-          }
-        },
-        {
-          $replaceRoot: {
-            newRoot: "$result"
-          }
-        },
-        {
-          $project: {
-            _sortDate: 0
-          }
         }
-      ],
+      },
       {
-        allowDiskUse: true
+        $match: {
+          _sortDate: { $ne: null }
+        }
+      },
+      {
+        $sort: {
+          _sortDate: -1
+        }
+      },
+      {
+        $group: {
+          _id: { $toString: "$marketId" },
+          result: { $first: "$$ROOT" }
+        }
+      },
+      {
+        $replaceRoot: {
+          newRoot: "$result"
+        }
+      },
+      {
+        $project: {
+          _sortDate: 0
+        }
       }
-    ).toArray();
+    ];
+
+    // Explicitly enable disk usage through Mongoose
+    const latestRecords = await MarketChartData
+      .aggregate(pipeline)
+      .allowDiskUse(true)
+      .exec();
+
+    console.log(
+      `Markets: ${markets.length}, Latest records: ${latestRecords.length}`
+    );
 
     const latest = new Map(
       latestRecords.map((record) => [
@@ -113,15 +119,16 @@ router.get("/", authenticateOptional, async (req, res, next) => {
 
   } catch (e) {
     console.error("========== GET /api/markets ERROR ==========");
-    console.error("Error name:", e.name);
-    console.error("Error message:", e.message);
-    console.error("Error code:", e.code);
-    console.error("Full error:", e);
+    console.error("Name:", e.name);
+    console.error("Message:", e.message);
+    console.error("Code:", e.code);
+    console.error(e.stack);
     console.error("============================================");
 
     next(e);
   }
 });
+
 
 
 router.get("/manage", authenticate, adminOnly, async (_req, res, next) => {
