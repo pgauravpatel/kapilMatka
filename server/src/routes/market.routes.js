@@ -26,40 +26,76 @@ function validateOwner(owner) {
   return { username, email, mobile, password };
 }
 
+
 router.get("/", authenticateOptional, async (req, res, next) => {
   try {
     const markets = await Market.find({ isActive: true })
       .sort({ displayOrder: 1, name: 1 })
       .lean();
-    const ids = markets.flatMap((market) => [market._id, market._id.toString()]);
-    const latestRecords = await MarketChartData.collection.aggregate([
-  { $match: { marketId: { $in: ids } } },
-  {
-    $addFields: {
-      _sortDate: {
-        $convert: {
-          input: "$resultDate",
-          to: "date",
-          onError: null,
-          onNull: null
+
+    const ids = markets.flatMap((market) => [
+      market._id,
+      market._id.toString()
+    ]);
+
+    const latestRecords = await MarketChartData.collection.aggregate(
+      [
+        {
+          $match: {
+            marketId: { $in: ids }
+          }
+        },
+        {
+          $addFields: {
+            _sortDate: {
+              $convert: {
+                input: "$resultDate",
+                to: "date",
+                onError: null,
+                onNull: null
+              }
+            }
+          }
+        },
+        {
+          $match: {
+            _sortDate: { $ne: null }
+          }
+        },
+        {
+          $sort: {
+            _sortDate: -1
+          }
+        },
+        {
+          $group: {
+            _id: { $toString: "$marketId" },
+            result: { $first: "$$ROOT" }
+          }
+        },
+        {
+          $replaceRoot: {
+            newRoot: "$result"
+          }
+        },
+        {
+          $project: {
+            _sortDate: 0
+          }
         }
+      ],
+      {
+        allowDiskUse: true
       }
-    }
-  },
-  { $match: { _sortDate: { $ne: null } } },
-  { $sort: { _sortDate: -1 } },
-  {
-    $group: {
-      _id: { $toString: "$marketId" },
-      result: { $first: "$$ROOT" }
-    }
-  },
-  { $replaceRoot: { newRoot: "$result" } },
-  { $project: { _sortDate: 0 } }
-], {
-  allowDiskUse: true
-}).toArray();
-    const latest = new Map(latestRecords.map((record) => [record.marketId.toString(), record]));
+    ).toArray();
+
+    const latest = new Map(
+      latestRecords.map((record) => [
+        record.marketId.toString(),
+        record
+      ])
+    );
+
     res.json({
       success: true,
       data: {
@@ -70,14 +106,23 @@ router.get("/", authenticateOptional, async (req, res, next) => {
           openTime: m.openTime,
           closeTime: m.closeTime,
           isActive: m.isActive,
-          result: latest.get(m._id.toString()) || null,
-        })),
-      },
+          result: latest.get(m._id.toString()) || null
+        }))
+      }
     });
+
   } catch (e) {
+    console.error("========== GET /api/markets ERROR ==========");
+    console.error("Error name:", e.name);
+    console.error("Error message:", e.message);
+    console.error("Error code:", e.code);
+    console.error("Full error:", e);
+    console.error("============================================");
+
     next(e);
   }
 });
+
 
 router.get("/manage", authenticate, adminOnly, async (_req, res, next) => {
   try {
