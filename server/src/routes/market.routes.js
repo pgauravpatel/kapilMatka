@@ -28,11 +28,21 @@ function validateOwner(owner) {
 
 
 
+
 router.get("/", authenticateOptional, async (req, res, next) => {
   try {
     const markets = await Market.find({ isActive: true })
       .sort({ displayOrder: 1, name: 1 })
       .lean();
+
+    if (!markets.length) {
+      return res.json({
+        success: true,
+        data: {
+          markets: []
+        }
+      });
+    }
 
     const ids = markets.flatMap((market) => [
       market._id,
@@ -46,25 +56,9 @@ router.get("/", authenticateOptional, async (req, res, next) => {
         }
       },
       {
-        $addFields: {
-          _sortDate: {
-            $convert: {
-              input: "$resultDate",
-              to: "date",
-              onError: null,
-              onNull: null
-            }
-          }
-        }
-      },
-      {
-        $match: {
-          _sortDate: { $ne: null }
-        }
-      },
-      {
         $sort: {
-          _sortDate: -1
+          marketId: 1,
+          resultDate: -1
         }
       },
       {
@@ -77,18 +71,12 @@ router.get("/", authenticateOptional, async (req, res, next) => {
         $replaceRoot: {
           newRoot: "$result"
         }
-      },
-      {
-        $project: {
-          _sortDate: 0
-        }
       }
     ];
 
-    // Explicitly enable disk usage through Mongoose
     const latestRecords = await MarketChartData
       .aggregate(pipeline)
-      .allowDiskUse(true)
+      .hint({ marketId: 1, resultDate: -1 })
       .exec();
 
     console.log(
@@ -128,6 +116,7 @@ router.get("/", authenticateOptional, async (req, res, next) => {
     next(e);
   }
 });
+
 
 
 
