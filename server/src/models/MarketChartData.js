@@ -42,4 +42,4 @@ schema.index({ marketId: 1, resultDate: -1 }, { unique: true });
 
 export default mongoose.models.MarketChartData || mongoose.model('MarketChartData', schema);
 
-//comment
+
