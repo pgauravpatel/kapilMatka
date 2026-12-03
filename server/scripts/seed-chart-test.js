@@ -20,7 +20,7 @@ const existing = await users.findOne({ username: 'superadmin' });
 if (!existing) {
   await users.insertOne({
     username: 'superadmin',
-    email: 'superadmin@satta143.local',
+    email: 'superadmin@Kapil-Matka.local',
     mobile: '9000000000',
     passwordHash: await bcrypt.hash('SuperAdmin123', 12),
     role: 'superadmin',

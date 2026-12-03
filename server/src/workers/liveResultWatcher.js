@@ -109,7 +109,7 @@ export async function saveDeclaredResults(entries, fetchedAt) {
 async function fetchAndSaveLiveResults(sourceUrl) {
   const response = await axios.get(sourceUrl, {
     timeout: 20000,
-    headers: { 'User-Agent': 'Mozilla/5.0 (compatible; Satta143LiveResults/1.0)' },
+    headers: { 'User-Agent': 'Mozilla/5.0 (compatible; Kapil-MatkaLiveResults/1.0)' },
   });
   const entries = parseLiveResults(response.data);
   const fetchedAt = new Date();

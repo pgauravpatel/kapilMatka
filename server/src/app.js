@@ -46,7 +46,7 @@ app.use(cors({
  app.use(cookieParser());
  app.use(morgan(env.NODE_ENV==='production'?'combined':'dev'));
  app.locals.env=env;
- app.get('/api/health',(_req,res)=>res.status(200).json({success:true,message:'SATTA143 API is running',data:{status:'healthy',database:mongoose.connection.readyState===1?'connected':'disconnected'}}));
+ app.get('/api/health',(_req,res)=>res.status(200).json({success:true,message:'Kapil-Matka API is running',data:{status:'healthy',database:mongoose.connection.readyState===1?'connected':'disconnected'}}));
  app.use('/api/auth',authRoutes);app.use('/api/markets',marketRoutes);app.use('/api/market-owner',marketOwnerRoutes);app.use('/api/results',resultRoutes);app.use('/api/charts',chartRoutes);app.use('/api/guessing-forum',guessingForumRoutes);app.use('/api/experts-forum',expertsForumRoutes);app.use('/api/admin/email-configuration',emailConfigurationRoutes);app.use('/api/admin',adminRoutes);app.use('/api/rewards',rewardRoutes);
  app.use(notFound);app.use(errorHandler);return app;
 }

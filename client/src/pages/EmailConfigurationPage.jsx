@@ -6,7 +6,7 @@ import './EmailConfigurationPage.css';
 const defaultConfiguration = {
   emailProvider: 'nodemailer',
   provider: 'gmail',
-  senderName: 'SATTA143',
+  senderName: 'Kapil-Matka',
   senderEmail: '',
   smtpUsername: '',
   smtpHost: 'smtp.gmail.com',

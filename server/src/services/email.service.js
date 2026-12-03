@@ -265,7 +265,7 @@ export function renderEmailTemplate({ title, message, code, buttonLabel }) {
   const safeTitle = escapeHtml(title);
   const safeMessage = escapeHtml(message);
   const safeCode = code ? escapeHtml(code) : '';
-  return `<!doctype html><html><body style="margin:0;background:#f4f6f8;font-family:Arial,sans-serif;color:#20242a"><div style="max-width:560px;margin:32px auto;padding:28px;background:#fff;border-radius:12px"><h1 style="font-size:22px">${safeTitle}</h1><p>${safeMessage}</p>${safeCode ? `<p style="font-size:30px;font-weight:700;letter-spacing:8px">${safeCode}</p>` : ''}${buttonLabel ? `<p>${escapeHtml(buttonLabel)}</p>` : ''}<p style="color:#68707a;font-size:13px">This message was sent by SATTA143. If you did not request it, you can ignore this email.</p></div></body></html>`;
+  return `<!doctype html><html><body style="margin:0;background:#f4f6f8;font-family:Arial,sans-serif;color:#20242a"><div style="max-width:560px;margin:32px auto;padding:28px;background:#fff;border-radius:12px"><h1 style="font-size:22px">${safeTitle}</h1><p>${safeMessage}</p>${safeCode ? `<p style="font-size:30px;font-weight:700;letter-spacing:8px">${safeCode}</p>` : ''}${buttonLabel ? `<p>${escapeHtml(buttonLabel)}</p>` : ''}<p style="color:#68707a;font-size:13px">This message was sent by Kapil-Matka. If you did not request it, you can ignore this email.</p></div></body></html>`;
 }
 
 async function sendMail(env, {
@@ -304,7 +304,7 @@ async function sendMail(env, {
 }
 
 export function sendOtpEmail(env, { to, code, purpose }) {
-  const title = purpose === 'REGISTER' ? 'Verify your SATTA143 account' : 'Reset your SATTA143 password';
+  const title = purpose === 'REGISTER' ? 'Verify your Kapil-Matka account' : 'Reset your Kapil-Matka password';
   return sendMail(env, {
     to,
     subject: title,
@@ -320,7 +320,7 @@ export function sendOtpEmail(env, { to, code, purpose }) {
 export function sendSenderVerificationEmail(env, { to, code }) {
   return sendMail(env, {
     to,
-    subject: 'Verify SATTA143 sender email',
+    subject: 'Verify Kapil-Matka sender email',
     title: 'Verify your sender email',
     message: 'Enter this code in the Superadmin email configuration page. It expires in 5 minutes.',
     code,
@@ -333,9 +333,9 @@ export function sendTestEmail(env, to) {
   const providerName = getProvider(env) === 'resend' ? 'Resend' : 'Gmail SMTP';
   return sendMail(env, {
     to,
-    subject: 'SATTA143 email configuration test',
+    subject: 'Kapil-Matka email configuration test',
     title: 'Email delivery test',
-    message: `Your SATTA143 ${providerName} configuration can send email.`,
+    message: `Your Kapil-Matka ${providerName} configuration can send email.`,
     requireEnabled: false,
     requireVerified: false,
   });

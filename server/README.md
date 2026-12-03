@@ -1,6 +1,6 @@
-# SATTA143 Backend
+# Kapil-Matka Backend
 
-Node.js, Express, MongoDB and Mongoose backend for SATTA143.
+Node.js, Express, MongoDB and Mongoose backend for Kapil-Matka.
 
 ## Setup
 
@@ -74,7 +74,7 @@ key stable across deploys; changing it makes the stored App Password unreadable.
 `GET /api/health`
 
 ```json
-{"success":true,"message":"SATTA143 API is running","data":{"status":"healthy","database":"disconnected"}}
+{"success":true,"message":"Kapil-Matka API is running","data":{"status":"healthy","database":"disconnected"}}
 ```
 
 ## Structure

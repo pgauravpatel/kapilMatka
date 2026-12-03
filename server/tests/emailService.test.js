@@ -35,7 +35,7 @@ function configureEmailService({ enabled = true, senderVerified = true, smtpVeri
   const config = {
     _id: 'primary',
     provider: 'gmail',
-    senderName: 'SATTA143',
+    senderName: 'Kapil-Matka',
     senderEmail: 'mailer@example.com',
     smtpUsername: 'mailer@example.com',
     smtpPasswordEncrypted: encryptSmtpPassword('app-password-secret', encryptionKey),
@@ -134,7 +134,7 @@ describe('email service', () => {
   it('encrypts credentials before storing and rejects Gmail sender mismatches', async () => {
     const input = {
       provider: 'gmail',
-      senderName: 'SATTA143',
+      senderName: 'Kapil-Matka',
       senderEmail: 'mailer@example.com',
       smtpUsername: 'mailer@example.com',
       smtpPassword: 'app pass word',
@@ -189,7 +189,7 @@ describe('email service', () => {
     });
 
     expect(mocks.logger.error).toHaveBeenCalledWith('Email operation failed', {
-      operation: 'Verify your SATTA143 account',
+      operation: 'Verify your Kapil-Matka account',
       code: 'EAUTH',
       responseCode: 535,
     });
@@ -224,9 +224,9 @@ describe('email service', () => {
     }));
     const request = JSON.parse(fetchMock.mock.calls[0][1].body);
     expect(request).toMatchObject({
-      from: 'SATTA143 <mailer@example.com>',
+      from: 'Kapil-Matka <mailer@example.com>',
       to: ['user@example.com'],
-      subject: 'Verify your SATTA143 account',
+      subject: 'Verify your Kapil-Matka account',
     });
     expect(request.html).toContain('001234');
     expect(mocks.createTransport).not.toHaveBeenCalled();
@@ -296,7 +296,7 @@ describe('email service', () => {
       purpose: 'REGISTER',
     });
 
-    expect(JSON.parse(fetchMock.mock.calls[0][1].body).from).toBe('SATTA143 <mailer@example.com>');
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).from).toBe('Kapil-Matka <mailer@example.com>');
     expect(mocks.createTransport).not.toHaveBeenCalled();
   });
 
@@ -318,9 +318,9 @@ describe('email service', () => {
       method: 'POST',
     }));
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({
-      from: 'SATTA143 <mailer@example.com>',
+      from: 'Kapil-Matka <mailer@example.com>',
       to: ['admin@example.com'],
-      subject: 'SATTA143 email configuration test',
+      subject: 'Kapil-Matka email configuration test',
     });
     expect(mocks.createTransport).not.toHaveBeenCalled();
   });
@@ -369,14 +369,14 @@ describe('email service', () => {
     mocks.findById.mockReturnValueOnce({ select: vi.fn().mockResolvedValue(null) });
     mocks.findOneAndUpdate.mockReturnValue({
       select: vi.fn().mockResolvedValue({
-        senderName: 'SATTA143',
+        senderName: 'Kapil-Matka',
         senderEmail: 'mailer@example.com',
       }),
     });
 
     await saveEmailConfiguration({
       provider: 'gmail',
-      senderName: 'SATTA143',
+      senderName: 'Kapil-Matka',
       senderEmail: 'mailer@example.com',
       enabled: true,
     }, resendEnv);

@@ -4,7 +4,7 @@ import api,{apiError} from '../services/api';
 import './LiveAnk.css';
 import './SocialIcons.css';
 
-const faq=[['WHAT IS SATTA MATKA?','Satta Matka is a number-based market results and chart information website.'],['WHAT IS MATKA OPEN & MATKA CLOSE?','Open shows the first declared panel and Close shows the final declared panel.'],['WHAT IS SATTA CHART ANALYSIS?','Charts help users view historical Jodi and Panel records.'],['WHAT ARE SATTA MATKA CHATS?','Community sections for member discussions and daily market information.'],['WHICH IS THE BEST WEBSITE TO VIEW SATTA MATTA RESULTS?','SATTA143 provides fast and easy-to-read daily market updates.']];
+const faq=[['WHAT IS SATTA MATKA?','Satta Matka is a number-based market results and chart information website.'],['WHAT IS MATKA OPEN & MATKA CLOSE?','Open shows the first declared panel and Close shows the final declared panel.'],['WHAT IS SATTA CHART ANALYSIS?','Charts help users view historical Jodi and Panel records.'],['WHAT ARE SATTA MATKA CHATS?','Community sections for member discussions and daily market information.'],['WHICH IS THE BEST WEBSITE TO VIEW SATTA MATTA RESULTS?','Kapil-Matka provides fast and easy-to-read daily market updates.']];
 function normalizeMarketName(value){return String(value||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')}
 export default function HomePage(){
  const [markets,setMarkets]=useState([]);const [liveResults,setLiveResults]=useState([]);const [fetchedAt,setFetchedAt]=useState(null);const [pollIntervalMs,setPollIntervalMs]=useState(60000);
@@ -19,7 +19,7 @@ export default function HomePage(){
  return <div>
   {/* <div className="brand-bar"><Link className="brand" to="/">Satta-<span>Matkaz</span>.com</Link></div>
   <div className="nav-band"><Link to="/">HOME</Link><Link to="/guessing-forum">CHART</Link><Link to="/account">TRACK</Link></div> */}
-  <div className="green-strip">Kapil-Matka.com is the top-rated Satta Matka platform in India.<br/>We offer latest satta results, charts and market insights.</div>
+  <div className="green-strip">Kapil-Matka.Net is the top-rated Satta Matka platform in India.<br/>We offer latest satta results, charts and market insights.</div>
     <div className="ticker">
       <div className="ticker-top">Today Matka Lucky Number<br/>20/11/2026</div>
       <div className="live-ank-grid">
@@ -53,7 +53,7 @@ export default function HomePage(){
   <div className="info-block"><h3>Funding source</h3><p>Explore market information while following local laws and regulations.</p></div>
   <div className="info-block"><h3>Accurate and quick results</h3><p>Fast, clear and reliable presentation of publicly available historical records.</p></div>
   <section>{faq.map(([q,a])=><details className="faq-item" key={q}><summary>{q}</summary><p>{a}</p></details>)}</section>
-  <div className="about-copy">Kapil-Matka.com is the No. 1 informative Satta Matka platform. Our clean and easy-to-use layout makes results, charts and market information simple to explore.</div>
+  <div className="about-copy">Kapil-Matka.Net is the No. 1 informative Satta Matka platform. Our clean and easy-to-use layout makes results, charts and market information simple to explore.</div>
   <div className="disclaimer">** DISCLAIMER **<br/>This website is provided for informational and educational purposes only.</div>
   <div className="social-contact-icons" aria-label="Social contact platforms">
     <span className="social-contact-icon whatsapp-icon" role="img" aria-label="WhatsApp">
@@ -63,6 +63,6 @@ export default function HomePage(){
       <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M27.5 5.2 23.8 26c-.3 1.5-1.1 1.9-2.3 1.2l-6.4-4.7-3.1 3c-.3.3-.6.6-1.2.6l.5-6.5 11.8-10.7c.5-.5-.1-.7-.7-.3L7.8 17.8l-6.3-2c-1.4-.4-1.4-1.4.3-2L26.4 4c1.2-.4 2.2.3 1.1 1.2Z"/></svg>
     </span>
   </div>
-  {/* <footer className="footer-main"><div className="footer-links"><Link to="/">TRICK</Link> <Link to="/markets/kalyan/chart">MATKA CHART</Link> <Link to="/">SITEMAP</Link></div><div><Link to="/">ABOUT US</Link> &nbsp; <Link to="/">TERMS &amp; CONDITIONS</Link> &nbsp; <Link to="/">PRIVACY POLICY</Link> &nbsp; <Link to="/account">CONTACT</Link></div><div className="footer-card"><b>Kapil-Matka.com</b><span>ALL RIGHTS RESERVED (2026)</span><strong>SITE OWNER<br/>VIJAY SIR</strong></div></footer> */}
+  {/* <footer className="footer-main"><div className="footer-links"><Link to="/">TRICK</Link> <Link to="/markets/kalyan/chart">MATKA CHART</Link> <Link to="/">SITEMAP</Link></div><div><Link to="/">ABOUT US</Link> &nbsp; <Link to="/">TERMS &amp; CONDITIONS</Link> &nbsp; <Link to="/">PRIVACY POLICY</Link> &nbsp; <Link to="/account">CONTACT</Link></div><div className="footer-card"><b>Kapil-Matka.Net</b><span>ALL RIGHTS RESERVED (2026)</span><strong>SITE OWNER<br/>VIJAY SIR</strong></div></footer> */}
  </div>
 }

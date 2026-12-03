@@ -21,7 +21,7 @@ async function start(){
  }
  const stopLiveResultWatcher=startLiveResultWatcher({intervalMs:env.LIVE_RESULT_POLL_INTERVAL_MS});
  const app=createApp(env);const server=http.createServer(app);
- server.listen(env.PORT,()=>logger.info('SATTA143 server started',{port:env.PORT,environment:env.NODE_ENV}));
+ server.listen(env.PORT,()=>logger.info('Kapil-Matka server started',{port:env.PORT,environment:env.NODE_ENV}));
  server.on('error',error=>{logger.error('HTTP server error',error);process.exitCode=1});
  let shuttingDown=false;const shutdown=async(signal)=>{if(shuttingDown)return;shuttingDown=true;stopLiveResultWatcher();logger.info('Graceful shutdown started',{signal});server.close(async error=>{if(error)logger.error('HTTP server shutdown error',error);await disconnectDatabase();process.exit(error?1:0)});setTimeout(()=>process.exit(1),10000).unref()};
  process.once('SIGTERM',()=>shutdown('SIGTERM'));process.once('SIGINT',()=>shutdown('SIGINT'));

@@ -7,10 +7,10 @@ import { validateResult } from '../src/integrations/dpboss/validateResult.js';
 import { parseLiveResults } from '../src/integrations/dpboss/parseLiveResults.js';
 import { parseDeclaredResult } from '../src/workers/liveResultWatcher.js';
 
-const env={NODE_ENV:'test',PORT:5000,MONGODB_URI:'mongodb://127.0.0.1:27017/satta143_test',CLIENT_URL:'http://localhost:5173',LOG_LEVEL:'error'};
+const env={NODE_ENV:'test',PORT:5000,MONGODB_URI:'mongodb://127.0.0.1:27017/Kapil-Matka_test',CLIENT_URL:'http://localhost:5173',LOG_LEVEL:'error'};
 const app=createApp(env);
 
-describe('SATTA143 backend foundation',()=>{
+describe('Kapil-Matka backend foundation',()=>{
  it('serves the health endpoint',async()=>{const res=await request(app).get('/api/health');expect(res.status).toBe(200);expect(res.body.success).toBe(true);expect(res.body.data.status).toBe('healthy')});
  it('returns a standard 404 response',async()=>{const res=await request(app).get('/api/unknown');expect(res.status).toBe(404);expect(res.body.success).toBe(false);expect(res.body.code).toBe('ROUTE_NOT_FOUND')});
  it('handles invalid JSON request bodies',async()=>{const res=await request(app).post('/api/auth').set('Content-Type','application/json').send('{bad');expect(res.status).toBe(400)});
