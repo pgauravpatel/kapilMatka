@@ -4,7 +4,7 @@ export default function AuthLayout() {
     <>
       <div className="brand-bar">
         <Link className="brand" to="/">
-          Satta-<span>Matkaz</span>.com
+          Kapil-<span>Matka</span>.net
         </Link>
       </div>
       <div className="nav-band">
