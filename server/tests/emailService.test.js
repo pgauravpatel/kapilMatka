@@ -24,6 +24,7 @@ import {
   renderEmailTemplate,
   saveEmailConfiguration,
   sendOtpEmail,
+  testEmailConfiguration,
 } from '../src/services/email.service.js';
 
 const encryptionKey = 'a'.repeat(64);
@@ -276,11 +277,94 @@ describe('email service', () => {
     expect(result).toBe(verifiedConfig);
   });
 
+  it('uses the saved sender address when RESEND_FROM_EMAIL is not set', async () => {
+    const config = configureEmailService();
+    config.connectionVerifiedProvider = 'resend';
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: vi.fn().mockResolvedValue({ id: 'resend-message-id' }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await sendOtpEmail({
+      EMAIL_PROVIDER: 'resend',
+      RESEND_API_KEY: 're_test_secret',
+    }, {
+      to: 'user@example.com',
+      code: '001234',
+      purpose: 'REGISTER',
+    });
+
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).from).toBe('SATTA143 <mailer@example.com>');
+    expect(mocks.createTransport).not.toHaveBeenCalled();
+  });
+
+  it('sends configuration test emails through the Resend API', async () => {
+    configureEmailService();
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: vi.fn().mockResolvedValue({ id: 'resend-message-id' }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await testEmailConfiguration({
+      EMAIL_PROVIDER: 'resend',
+      RESEND_API_KEY: 're_test_secret',
+    }, 'admin@example.com');
+
+    expect(fetchMock).toHaveBeenCalledWith('https://api.resend.com/emails', expect.objectContaining({
+      method: 'POST',
+    }));
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({
+      from: 'SATTA143 <mailer@example.com>',
+      to: ['admin@example.com'],
+      subject: 'SATTA143 email configuration test',
+    });
+    expect(mocks.createTransport).not.toHaveBeenCalled();
+  });
+
+  it('returns a configuration error for an unverified Resend domain', async () => {
+    configureEmailService();
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: vi.fn().mockResolvedValue({ data: [] }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect((await import('../src/services/email.service.js')).markSmtpConnectionVerified({
+      EMAIL_PROVIDER: 'resend',
+      RESEND_API_KEY: 're_test_secret',
+    })).rejects.toMatchObject({
+      status: 400,
+      code: 'RESEND_DOMAIN_NOT_VERIFIED',
+    });
+    expect(mocks.findOneAndUpdate).not.toHaveBeenCalled();
+  });
+
+  it('does not report invalid Resend credentials as a service outage', async () => {
+    configureEmailService();
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: false,
+      status: 401,
+      json: vi.fn().mockResolvedValue({}),
+    }));
+
+    await expect((await import('../src/services/email.service.js')).markSmtpConnectionVerified({
+      EMAIL_PROVIDER: 'resend',
+      RESEND_API_KEY: 'invalid',
+    })).rejects.toMatchObject({
+      status: 400,
+      code: 'RESEND_AUTHENTICATION_FAILED',
+    });
+  });
+
   it('saves Resend sender settings without requiring SMTP credentials or encryption', async () => {
     const resendEnv = {
       EMAIL_PROVIDER: 'resend',
       RESEND_API_KEY: 're_test_secret',
-      RESEND_FROM_EMAIL: 'mailer@example.com',
     };
     mocks.findById.mockReturnValueOnce({ select: vi.fn().mockResolvedValue(null) });
     mocks.findOneAndUpdate.mockReturnValue({

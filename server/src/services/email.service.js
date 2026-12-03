@@ -14,14 +14,16 @@ function getProvider(env) {
 
 function getResendSettings(env, config) {
   const apiKey = env.RESEND_API_KEY?.trim();
-  const fromEmail = env.RESEND_FROM_EMAIL?.trim().toLowerCase();
+  const configuredFromEmail = env.RESEND_FROM_EMAIL?.trim().toLowerCase();
+  const fromEmail = configuredFromEmail || config?.senderEmail?.trim().toLowerCase();
   if (!apiKey || !fromEmail) {
-    throw Object.assign(new Error('RESEND_API_KEY and RESEND_FROM_EMAIL are required when EMAIL_PROVIDER=resend'), {
-      status: 503,
+    throw Object.assign(new Error('RESEND_API_KEY and a sender email are required when EMAIL_PROVIDER=resend'), {
+      status: 400,
       code: 'RESEND_CONFIGURATION_MISSING',
     });
   }
-  if (config?.senderEmail && config.senderEmail.toLowerCase() !== fromEmail) {
+  if (configuredFromEmail && config?.senderEmail &&
+    config.senderEmail.toLowerCase() !== configuredFromEmail) {
     throw Object.assign(new Error('Configured sender email must match RESEND_FROM_EMAIL'), {
       status: 400,
       code: 'RESEND_SENDER_MISMATCH',
@@ -116,6 +118,9 @@ async function loadConfiguration(env, {
       code: 'SENDER_NOT_VERIFIED',
     });
   }
+  if (provider === 'resend') {
+    getResendSettings(env, config);
+  }
   if (requireProviderVerified && (!config.smtpVerifiedAt || (
     provider === 'resend'
       ? config.connectionVerifiedProvider !== 'resend'
@@ -124,7 +129,6 @@ async function loadConfiguration(env, {
     throw providerVerificationError(provider);
   }
   if (provider === 'resend') {
-    getResendSettings(env, config);
     return { config };
   }
   validateGmailIdentity(config);
@@ -207,13 +211,27 @@ async function resendRequest(env, settings, path, { method = 'GET', body } = {})
     result = {};
   }
   if (!response.ok) {
+    const status = response.status === 429
+      ? 429
+      : response.status >= 500
+        ? 502
+        : 400;
+    const code = response.status === 401 || response.status === 403
+      ? 'RESEND_AUTHENTICATION_FAILED'
+      : response.status === 429
+        ? 'RESEND_RATE_LIMITED'
+        : response.status >= 500
+          ? 'RESEND_PROVIDER_ERROR'
+          : 'RESEND_REQUEST_FAILED';
     logger.error('Email operation failed', {
       operation: path === '/domains' ? 'Resend connection verification' : 'Resend email delivery',
       code: response.status,
     });
-    throw Object.assign(new Error('Resend rejected the request. Check the API key, sender domain, and email configuration.'), {
-      status: 503,
-      code: 'RESEND_REQUEST_FAILED',
+    throw Object.assign(new Error(response.status === 401 || response.status === 403
+      ? 'Resend rejected the API key or its permissions. Check the Resend configuration.'
+      : 'Resend rejected the request. Check the sender domain and email configuration.'), {
+      status,
+      code,
     });
   }
   return result;
@@ -224,10 +242,10 @@ async function verifyResendConnection(env, config) {
   const result = await resendRequest(env, settings, '/domains');
   const domain = settings.fromEmail.split('@')[1];
   const verified = result.data?.some(item =>
-    item.name?.toLowerCase() === domain && item.status === 'verified');
+    item.name?.toLowerCase() === domain && item.status?.toLowerCase() === 'verified');
   if (!verified) {
     throw Object.assign(new Error('The sender domain must be verified in Resend before sending email'), {
-      status: 503,
+      status: 400,
       code: 'RESEND_DOMAIN_NOT_VERIFIED',
     });
   }
@@ -312,11 +330,12 @@ export function sendSenderVerificationEmail(env, { to, code }) {
 }
 
 export function sendTestEmail(env, to) {
+  const providerName = getProvider(env) === 'resend' ? 'Resend' : 'Gmail SMTP';
   return sendMail(env, {
     to,
     subject: 'SATTA143 email configuration test',
     title: 'Email delivery test',
-    message: 'Your SATTA143 SMTP configuration can send email.',
+    message: `Your SATTA143 ${providerName} configuration can send email.`,
     requireEnabled: false,
     requireVerified: false,
   });
@@ -431,13 +450,7 @@ export async function markSmtpConnectionVerified(env) {
         operation: 'Resend connection verification',
         code: error.code,
       });
-      if (error.code === 'RESEND_DOMAIN_NOT_VERIFIED' || error.code === 'RESEND_SENDER_MISMATCH' || error.code === 'RESEND_CONFIGURATION_MISSING') {
-        throw error;
-      }
-      throw Object.assign(new Error('Resend connection verification failed. Check the provider configuration and try again.'), {
-        status: 503,
-        code: 'RESEND_VERIFICATION_FAILED',
-      });
+      throw error;
     }
     const verified = await EmailConfiguration.findOneAndUpdate({
       _id: CONFIG_ID,
@@ -613,6 +626,8 @@ export function getPublicEmailConfiguration(config, env = {}) {
       enabled: false,
       smtpPasswordConfigured: false,
       smtpVerifiedAt: null,
+      connectionVerifiedAt: null,
+      resendApiKeyConfigured: Boolean(env.RESEND_API_KEY?.trim()),
       senderVerifiedAt: null,
     };
   }
@@ -632,6 +647,8 @@ export function getPublicEmailConfiguration(config, env = {}) {
     enabled: config.enabled,
     smtpPasswordConfigured: Boolean(config.smtpPasswordEncrypted),
     smtpVerifiedAt: providerVerified ? config.smtpVerifiedAt : null,
+    connectionVerifiedAt: providerVerified ? config.smtpVerifiedAt : null,
+    resendApiKeyConfigured: Boolean(env.RESEND_API_KEY?.trim()),
     senderVerifiedAt: config.senderVerifiedAt,
   };
 }

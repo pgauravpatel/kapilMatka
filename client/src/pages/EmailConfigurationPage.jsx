@@ -13,7 +13,9 @@ const defaultConfiguration = {
   smtpPort: 465,
   enabled: false,
   smtpPasswordConfigured: false,
+  resendApiKeyConfigured: false,
   smtpVerifiedAt: null,
+  connectionVerifiedAt: null,
   senderVerifiedAt: null,
 };
 
@@ -32,6 +34,10 @@ export default function EmailConfigurationPage() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState({ text: '', error: false });
+  const isResend = configuration.emailProvider === 'resend';
+  const providerReady = isResend
+    ? configuration.resendApiKeyConfigured && Boolean(configuration.senderEmail)
+    : configuration.smtpPasswordConfigured;
 
   useEffect(() => {
     let active = true;
@@ -117,9 +123,9 @@ export default function EmailConfigurationPage() {
     if (response) setVerificationCode('');
   };
 
-  const verifySmtp = () => runAction(
+  const verifyProviderConnection = () => runAction(
     () => api.post('/admin/email-configuration/verify-smtp'),
-    configuration.emailProvider === 'resend' ? 'Resend connection verified.' : 'SMTP connection verified.',
+    isResend ? 'Resend API and sender domain verified.' : 'Gmail SMTP connection verified.',
   );
 
   const testEmail = () => runAction(
@@ -132,7 +138,7 @@ export default function EmailConfigurationPage() {
       <div className="email-configuration-heading">
         <div>
           <h1>Email Configuration</h1>
-          <p>Email delivery provider: {configuration.emailProvider === 'resend' ? 'Resend' : 'Nodemailer SMTP'}.</p>
+          <p>Email delivery provider: {isResend ? 'Resend API' : 'Gmail SMTP'}.</p>
         </div>
         <Link className="secondary-btn" to="/admin">Back to dashboard</Link>
       </div>
@@ -148,7 +154,7 @@ export default function EmailConfigurationPage() {
           <section className="panel">
             <h2>Service status</h2>
             <div className="email-configuration-status">
-              <Status label={configuration.emailProvider === 'resend' ? 'Resend connection' : 'SMTP connection'} verified={Boolean(configuration.smtpVerifiedAt)} />
+              <Status label={isResend ? 'Resend API and sender domain' : 'Gmail SMTP connection'} verified={Boolean(configuration.connectionVerifiedAt ?? configuration.smtpVerifiedAt)} />
               <Status label="Sender email ownership" verified={Boolean(configuration.senderVerifiedAt)} />
               <span className={`email-status ${configuration.enabled ? 'email-status--good' : 'email-status--pending'}`}>
                 Service: {configuration.enabled ? 'Enabled' : 'Disabled'}
@@ -207,8 +213,10 @@ export default function EmailConfigurationPage() {
                 Enable Email Service
               </label>
               <p className="email-configuration-note">
-                {configuration.emailProvider === 'resend'
-                  ? 'Sender Email must match RESEND_FROM_EMAIL configured on the server.'
+                {isResend
+                  ? configuration.resendApiKeyConfigured
+                    ? 'Resend uses RESEND_API_KEY from the server environment and this saved Sender Email. If RESEND_FROM_EMAIL is set, it must match.'
+                    : 'Set RESEND_API_KEY in the server environment before verifying or sending email. The saved Sender Email is used unless RESEND_FROM_EMAIL is set.'
                   : 'Gmail requires the sender email to match the SMTP username. Use a Google App Password, not your Gmail account password; spaces in the pasted App Password are ignored.'}
               </p>
               <button className="primary-btn" type="submit" disabled={busy}>
@@ -221,13 +229,13 @@ export default function EmailConfigurationPage() {
             <h2>Verify and test</h2>
             <p>Test messages are sent to the email address on your Superadmin account.</p>
             <div className="email-configuration-actions">
-              <button className="secondary-btn" type="button" onClick={verifySmtp} disabled={busy || (configuration.emailProvider === 'nodemailer' && !configuration.smtpPasswordConfigured)}>
-                {configuration.emailProvider === 'resend' ? 'Verify Resend Connection' : 'Verify SMTP Connection'}
+              <button className="secondary-btn" type="button" onClick={verifyProviderConnection} disabled={busy || !providerReady}>
+                {isResend ? 'Verify Resend API & Domain' : 'Verify Gmail SMTP'}
               </button>
-              <button className="secondary-btn" type="button" onClick={testEmail} disabled={busy || (configuration.emailProvider === 'nodemailer' && !configuration.smtpPasswordConfigured)}>
+              <button className="secondary-btn" type="button" onClick={testEmail} disabled={busy || !providerReady}>
                 Test Email
               </button>
-              <button className="secondary-btn" type="button" onClick={startSenderVerification} disabled={busy || (configuration.emailProvider === 'nodemailer' && !configuration.smtpPasswordConfigured) || Boolean(configuration.senderVerifiedAt)}>
+              <button className="secondary-btn" type="button" onClick={startSenderVerification} disabled={busy || !providerReady || Boolean(configuration.senderVerifiedAt)}>
                 {configuration.senderVerifiedAt ? 'Sender Email Verified' : 'Verify Sender Email'}
               </button>
             </div>

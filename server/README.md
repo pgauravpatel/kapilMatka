@@ -30,19 +30,28 @@ Configure deployments to run `npm run build` from the `server` directory before
 starting the server. This runs `scripts/fetchMarketChart.js` on each deployment
 build and requires a reachable MongoDB instance during that build.
 
-## Email OTP setup
+## Email setup
 
-Email verification and password recovery use Gmail SMTP. Set
-`EMAIL_CREDENTIAL_ENCRYPTION_KEY` to a persistent 32-byte key encoded as 64
-hexadecimal characters before saving SMTP credentials. Generate one with:
+Set `EMAIL_PROVIDER` to `nodemailer` (the default) for Gmail SMTP or `resend`
+for the Resend API. With Resend, set `RESEND_API_KEY` in the server environment.
+The sender email saved in the Superadmin Email Configuration page is used as
+`RESEND_FROM_EMAIL`; if that environment variable is also set, its value must
+match the saved sender email. The API key is never stored in the database or
+returned to the browser.
+
+For Gmail SMTP, set `EMAIL_CREDENTIAL_ENCRYPTION_KEY` to a persistent 32-byte
+key encoded as 64 hexadecimal characters before saving SMTP credentials.
+Generate one with:
 
 ```bash
 node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 ```
 
-In the Superadmin dashboard, open **Email Configuration**, use a Google App
-Password, and save the Gmail sender/SMTP username (they must match). Verify the
-SMTP connection and sender mailbox, then enable the service. Keep the encryption
+In the Superadmin dashboard, open **Email Configuration**. For Gmail, use a
+Google App Password and make the sender email match the SMTP username. Verify
+the Gmail SMTP connection and sender mailbox, then enable the service. For
+Resend, verify the API key and sender domain, send a test email, and verify
+sender mailbox ownership before enabling the service. Keep the Gmail encryption
 key stable across deploys; changing it makes the stored App Password unreadable.
 
 ### Email and password APIs
@@ -56,7 +65,8 @@ key stable across deploys; changing it makes the stored App Password unreadable.
 - `POST /api/auth/password/reset` — set a password using the reset token
 - `GET /api/admin/email-configuration` and `PUT /api/admin/email-configuration` — Superadmin-only settings
 - `POST /api/admin/email-configuration/test`
-- `POST /api/admin/email-configuration/verify-smtp`
+- `POST /api/admin/email-configuration/verify-smtp` — verifies Gmail SMTP or,
+  when `EMAIL_PROVIDER=resend`, the Resend API key and sender-domain status
 - `POST /api/admin/email-configuration/verify-sender` and `/verify-sender/confirm`
 
 ## Health
