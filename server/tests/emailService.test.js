@@ -117,6 +117,19 @@ describe('email service', () => {
     expect(html).toContain('&lt;script&gt;');
   });
 
+  it('does not treat another provider verification as valid for the active provider', () => {
+    const config = {
+      ...configureEmailService(),
+      connectionVerifiedProvider: 'nodemailer',
+    };
+
+    expect(getPublicEmailConfiguration(config, { EMAIL_PROVIDER: 'resend' }).smtpVerifiedAt).toBeNull();
+    expect(getPublicEmailConfiguration({
+      ...config,
+      connectionVerifiedProvider: 'resend',
+    }, { EMAIL_PROVIDER: 'resend' }).smtpVerifiedAt).toBe(config.smtpVerifiedAt);
+  });
+
   it('encrypts credentials before storing and rejects Gmail sender mismatches', async () => {
     const input = {
       provider: 'gmail',
@@ -179,5 +192,113 @@ describe('email service', () => {
       code: 'EAUTH',
       responseCode: 535,
     });
+  });
+
+  it('sends branded OTP messages through Resend without creating an SMTP transport', async () => {
+    const config = configureEmailService();
+    config.connectionVerifiedProvider = 'resend';
+    const resendEnv = {
+      EMAIL_PROVIDER: 'resend',
+      RESEND_API_KEY: 're_test_secret',
+      RESEND_FROM_EMAIL: config.senderEmail,
+      EMAIL_PROVIDER_TIMEOUT_MS: 2500,
+    };
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: vi.fn().mockResolvedValue({ id: 'resend-message-id' }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await sendOtpEmail(resendEnv, {
+      to: 'user@example.com',
+      code: '001234',
+      purpose: 'REGISTER',
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith('https://api.resend.com/emails', expect.objectContaining({
+      method: 'POST',
+      headers: expect.objectContaining({ Authorization: 'Bearer re_test_secret' }),
+      signal: expect.any(AbortSignal),
+    }));
+    const request = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(request).toMatchObject({
+      from: 'SATTA143 <mailer@example.com>',
+      to: ['user@example.com'],
+      subject: 'Verify your SATTA143 account',
+    });
+    expect(request.html).toContain('001234');
+    expect(mocks.createTransport).not.toHaveBeenCalled();
+  });
+
+  it('requires a Resend-specific connection verification before OTP delivery', async () => {
+    configureEmailService();
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(sendOtpEmail({
+      EMAIL_PROVIDER: 'resend',
+      RESEND_API_KEY: 're_test_secret',
+      RESEND_FROM_EMAIL: 'mailer@example.com',
+    }, {
+      to: 'user@example.com',
+      code: '001234',
+      purpose: 'REGISTER',
+    })).rejects.toMatchObject({ code: 'RESEND_NOT_VERIFIED' });
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(mocks.createTransport).not.toHaveBeenCalled();
+  });
+
+  it('verifies the configured sender domain through the Resend API', async () => {
+    const config = configureEmailService();
+    const verifiedConfig = { ...config, connectionVerifiedProvider: 'resend' };
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: vi.fn().mockResolvedValue({
+        data: [{ name: 'example.com', status: 'verified' }],
+      }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    mocks.findOneAndUpdate.mockReturnValue({
+      select: vi.fn().mockResolvedValue(verifiedConfig),
+    });
+
+    const result = await (await import('../src/services/email.service.js')).markSmtpConnectionVerified({
+      EMAIL_PROVIDER: 'resend',
+      RESEND_API_KEY: 're_test_secret',
+      RESEND_FROM_EMAIL: 'mailer@example.com',
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith('https://api.resend.com/domains', expect.any(Object));
+    expect(mocks.findOneAndUpdate.mock.calls[0][1].$set.connectionVerifiedProvider).toBe('resend');
+    expect(result).toBe(verifiedConfig);
+  });
+
+  it('saves Resend sender settings without requiring SMTP credentials or encryption', async () => {
+    const resendEnv = {
+      EMAIL_PROVIDER: 'resend',
+      RESEND_API_KEY: 're_test_secret',
+      RESEND_FROM_EMAIL: 'mailer@example.com',
+    };
+    mocks.findById.mockReturnValueOnce({ select: vi.fn().mockResolvedValue(null) });
+    mocks.findOneAndUpdate.mockReturnValue({
+      select: vi.fn().mockResolvedValue({
+        senderName: 'SATTA143',
+        senderEmail: 'mailer@example.com',
+      }),
+    });
+
+    await saveEmailConfiguration({
+      provider: 'gmail',
+      senderName: 'SATTA143',
+      senderEmail: 'mailer@example.com',
+      enabled: true,
+    }, resendEnv);
+
+    const update = mocks.findOneAndUpdate.mock.calls[0][1].$set;
+    expect(update).not.toHaveProperty('smtpPasswordEncrypted');
+    expect(update.connectionVerifiedProvider).toBeNull();
   });
 });

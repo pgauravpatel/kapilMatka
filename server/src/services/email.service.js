@@ -8,6 +8,38 @@ const CONFIG_ID = 'primary';
 let cachedTransporter;
 let cachedTransporterVersion;
 
+function getProvider(env) {
+  return env.EMAIL_PROVIDER || 'nodemailer';
+}
+
+function getResendSettings(env, config) {
+  const apiKey = env.RESEND_API_KEY?.trim();
+  const fromEmail = env.RESEND_FROM_EMAIL?.trim().toLowerCase();
+  if (!apiKey || !fromEmail) {
+    throw Object.assign(new Error('RESEND_API_KEY and RESEND_FROM_EMAIL are required when EMAIL_PROVIDER=resend'), {
+      status: 503,
+      code: 'RESEND_CONFIGURATION_MISSING',
+    });
+  }
+  if (config?.senderEmail && config.senderEmail.toLowerCase() !== fromEmail) {
+    throw Object.assign(new Error('Configured sender email must match RESEND_FROM_EMAIL'), {
+      status: 400,
+      code: 'RESEND_SENDER_MISMATCH',
+    });
+  }
+  return { apiKey, fromEmail };
+}
+
+function providerVerificationError(provider) {
+  const isResend = provider === 'resend';
+  return Object.assign(
+    new Error(isResend
+      ? 'Resend connection must be verified before sending email'
+      : 'SMTP connection must be verified before sending email'),
+    { status: 503, code: isResend ? 'RESEND_NOT_VERIFIED' : 'SMTP_NOT_VERIFIED' },
+  );
+}
+
 function getEncryptionKey(value) {
   if (!/^[\da-f]{64}$/i.test(value || '')) {
     throw Object.assign(
@@ -61,8 +93,9 @@ function validateGmailIdentity(config) {
 async function loadConfiguration(env, {
   requireEnabled = false,
   requireVerified = false,
-  requireSmtpVerified = false,
+  requireProviderVerified = false,
 } = {}) {
+  const provider = getProvider(env);
   const config = await EmailConfiguration.findById(CONFIG_ID)
     .select('+smtpPasswordEncrypted');
   if (!config) {
@@ -83,14 +116,22 @@ async function loadConfiguration(env, {
       code: 'SENDER_NOT_VERIFIED',
     });
   }
-  if (requireSmtpVerified && !config.smtpVerifiedAt) {
-    throw Object.assign(new Error('SMTP connection must be verified before sending email'), {
-      status: 503,
-      code: 'SMTP_NOT_VERIFIED',
-    });
+  if (requireProviderVerified && (!config.smtpVerifiedAt || (
+    provider === 'resend'
+      ? config.connectionVerifiedProvider !== 'resend'
+      : config.connectionVerifiedProvider && config.connectionVerifiedProvider !== 'nodemailer'
+  ))) {
+    throw providerVerificationError(provider);
+  }
+  if (provider === 'resend') {
+    getResendSettings(env, config);
+    return { config };
   }
   validateGmailIdentity(config);
-  return { config, password: decryptSmtpPassword(config.smtpPasswordEncrypted, env.EMAIL_CREDENTIAL_ENCRYPTION_KEY) };
+  return {
+    config,
+    password: decryptSmtpPassword(config.smtpPasswordEncrypted, env.EMAIL_CREDENTIAL_ENCRYPTION_KEY),
+  };
 }
 
 function getTransporter(config, password) {
@@ -134,6 +175,64 @@ async function withTransporter(env, options, operation, callback) {
   }
 }
 
+async function resendRequest(env, settings, path, { method = 'GET', body } = {}) {
+  const timeoutMs = env.EMAIL_PROVIDER_TIMEOUT_MS || 10000;
+  let response;
+  try {
+    response = await fetch(`https://api.resend.com${path}`, {
+      method,
+      headers: {
+        Authorization: `Bearer ${settings.apiKey}`,
+        ...(body ? { 'Content-Type': 'application/json' } : {}),
+      },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+  } catch (error) {
+    logger.error('Email operation failed', {
+      operation: path === '/domains' ? 'Resend connection verification' : 'Resend email delivery',
+      code: error.name === 'TimeoutError' ? 'ETIMEDOUT' : error.code,
+    });
+    throw Object.assign(new Error(error.name === 'TimeoutError'
+      ? 'Resend request timed out. Try again.'
+      : 'Could not connect to Resend. Check the provider configuration and try again.'), {
+      status: 503,
+      code: error.name === 'TimeoutError' ? 'EMAIL_PROVIDER_TIMEOUT' : 'RESEND_CONNECTION_FAILED',
+    });
+  }
+  let result;
+  try {
+    result = await response.json();
+  } catch {
+    result = {};
+  }
+  if (!response.ok) {
+    logger.error('Email operation failed', {
+      operation: path === '/domains' ? 'Resend connection verification' : 'Resend email delivery',
+      code: response.status,
+    });
+    throw Object.assign(new Error('Resend rejected the request. Check the API key, sender domain, and email configuration.'), {
+      status: 503,
+      code: 'RESEND_REQUEST_FAILED',
+    });
+  }
+  return result;
+}
+
+async function verifyResendConnection(env, config) {
+  const settings = getResendSettings(env, config);
+  const result = await resendRequest(env, settings, '/domains');
+  const domain = settings.fromEmail.split('@')[1];
+  const verified = result.data?.some(item =>
+    item.name?.toLowerCase() === domain && item.status === 'verified');
+  if (!verified) {
+    throw Object.assign(new Error('The sender domain must be verified in Resend before sending email'), {
+      status: 503,
+      code: 'RESEND_DOMAIN_NOT_VERIFIED',
+    });
+  }
+}
+
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, character => ({
     '&': '&amp;',
@@ -159,20 +258,31 @@ async function sendMail(env, {
   code,
   requireEnabled,
   requireVerified,
-  requireSmtpVerified,
+  requireProviderVerified,
 }) {
-  return withTransporter(
-    env,
-    { requireEnabled, requireVerified, requireSmtpVerified },
-    subject,
-    async (transporter, config) => transporter.sendMail({
+  const options = { requireEnabled, requireVerified, requireProviderVerified };
+  if (getProvider(env) === 'resend') {
+    const { config } = await loadConfiguration(env, options);
+    const settings = getResendSettings(env, config);
+    const from = `${config.senderName} <${settings.fromEmail}>`;
+    return resendRequest(env, settings, '/emails', {
+      method: 'POST',
+      body: {
+        from,
+        to: [to],
+        subject,
+        text: `${title}\n\n${message}${code ? `\n\n${code}` : ''}`,
+        html: renderEmailTemplate({ title, message, code }),
+      },
+    });
+  }
+  return withTransporter(env, options, subject, async (transporter, config) => transporter.sendMail({
       from: { name: config.senderName, address: config.senderEmail },
       to,
       subject,
       text: `${title}\n\n${message}${code ? `\n\n${code}` : ''}`,
       html: renderEmailTemplate({ title, message, code }),
-    }),
-  );
+    }));
 }
 
 export function sendOtpEmail(env, { to, code, purpose }) {
@@ -185,7 +295,7 @@ export function sendOtpEmail(env, { to, code, purpose }) {
     code,
     requireEnabled: true,
     requireVerified: true,
-    requireSmtpVerified: true,
+    requireProviderVerified: true,
   });
 }
 
@@ -213,6 +323,18 @@ export function sendTestEmail(env, to) {
 }
 
 export function verifySmtpConnection(env) {
+  if (getProvider(env) === 'resend') {
+    return EmailConfiguration.findById(CONFIG_ID)
+      .then(config => {
+        if (!config) {
+          throw Object.assign(new Error('Email service is not configured'), {
+            status: 503,
+            code: 'EMAIL_NOT_CONFIGURED',
+          });
+        }
+        return verifyResendConnection(env, config);
+      });
+  }
   return withTransporter(
     env,
     { requireEnabled: false, requireVerified: false },
@@ -226,17 +348,18 @@ export async function getStoredEmailConfiguration() {
 }
 
 export async function saveEmailConfiguration(input, env) {
+  const provider = getProvider(env);
   const existing = await getStoredEmailConfiguration();
   const rawPassword = input.smtpPassword || '';
   const smtpPassword = rawPassword.replace(/\s/g, '');
-  const smtpUsername = input.smtpUsername.trim().toLowerCase();
-  if (rawPassword && !smtpPassword) {
+  const smtpUsername = (input.smtpUsername || existing?.smtpUsername || '').trim().toLowerCase();
+  if (provider === 'nodemailer' && rawPassword && !smtpPassword) {
     throw Object.assign(new Error('SMTP app password cannot contain only whitespace'), {
       status: 400,
       code: 'SMTP_PASSWORD_INVALID',
     });
   }
-  if (!smtpPassword && (!existing || existing.smtpUsername !== smtpUsername)) {
+  if (provider === 'nodemailer' && !smtpPassword && (!existing || existing.smtpUsername !== smtpUsername)) {
     throw Object.assign(new Error('SMTP app password is required'), {
       status: 400,
       code: 'SMTP_PASSWORD_REQUIRED',
@@ -248,34 +371,38 @@ export async function saveEmailConfiguration(input, env) {
     senderName: input.senderName.trim(),
     senderEmail: input.senderEmail.trim().toLowerCase(),
     smtpUsername,
-    smtpHost: input.smtpHost.trim().toLowerCase(),
-    smtpPort: input.smtpPort,
+    smtpHost: (input.smtpHost || existing?.smtpHost || 'smtp.gmail.com').trim().toLowerCase(),
+    smtpPort: input.smtpPort || existing?.smtpPort || 465,
     enabled: input.enabled,
   };
-  validateGmailIdentity(configValues);
-  if (configValues.smtpHost !== 'smtp.gmail.com' ||
-    ![465, 587].includes(configValues.smtpPort)) {
+  if (provider === 'nodemailer') {
+    validateGmailIdentity(configValues);
+  } else {
+    getResendSettings(env, configValues);
+  }
+  if (provider === 'nodemailer' && (configValues.smtpHost !== 'smtp.gmail.com' ||
+    ![465, 587].includes(configValues.smtpPort))) {
     throw Object.assign(new Error('Gmail SMTP host must be smtp.gmail.com and port must be 465 or 587'), {
       status: 400,
       code: 'INVALID_GMAIL_SMTP_SETTINGS',
     });
   }
 
-  const passwordEncrypted = smtpPassword
+  const passwordEncrypted = provider === 'nodemailer' && smtpPassword
     ? encryptSmtpPassword(smtpPassword, env.EMAIL_CREDENTIAL_ENCRYPTION_KEY)
-    : existing.smtpPasswordEncrypted;
-  const smtpChanged = !existing ||
+    : existing?.smtpPasswordEncrypted;
+  const smtpChanged = provider === 'nodemailer' && (!existing ||
     Boolean(smtpPassword) ||
     existing.smtpHost !== configValues.smtpHost ||
     existing.smtpPort !== configValues.smtpPort ||
-    existing.smtpUsername !== configValues.smtpUsername;
+    existing.smtpUsername !== configValues.smtpUsername);
   const senderChanged = !existing ||
     existing.senderEmail !== configValues.senderEmail;
   const update = {
     $set: {
       ...configValues,
-      smtpPasswordEncrypted: passwordEncrypted,
-      ...(smtpChanged ? { smtpVerifiedAt: null } : {}),
+      ...(passwordEncrypted ? { smtpPasswordEncrypted: passwordEncrypted } : {}),
+      ...(smtpChanged || senderChanged ? { smtpVerifiedAt: null, connectionVerifiedProvider: null } : {}),
       ...(senderChanged ? { senderVerifiedAt: null } : {}),
     },
   };
@@ -295,6 +422,38 @@ export async function saveEmailConfiguration(input, env) {
 
 export async function markSmtpConnectionVerified(env) {
   const { config, password } = await loadConfiguration(env);
+  const provider = getProvider(env);
+  if (provider === 'resend') {
+    try {
+      await verifyResendConnection(env, config);
+    } catch (error) {
+      logger.error('Email operation failed', {
+        operation: 'Resend connection verification',
+        code: error.code,
+      });
+      if (error.code === 'RESEND_DOMAIN_NOT_VERIFIED' || error.code === 'RESEND_SENDER_MISMATCH' || error.code === 'RESEND_CONFIGURATION_MISSING') {
+        throw error;
+      }
+      throw Object.assign(new Error('Resend connection verification failed. Check the provider configuration and try again.'), {
+        status: 503,
+        code: 'RESEND_VERIFICATION_FAILED',
+      });
+    }
+    const verified = await EmailConfiguration.findOneAndUpdate({
+      _id: CONFIG_ID,
+      updatedAt: config.updatedAt,
+      senderEmail: config.senderEmail,
+    }, {
+      $set: { smtpVerifiedAt: new Date(), connectionVerifiedProvider: 'resend' },
+    }, { new: true }).select('+smtpPasswordEncrypted');
+    if (!verified) {
+      throw Object.assign(new Error('Email configuration changed during verification. Verify the connection again.'), {
+        status: 409,
+        code: 'EMAIL_CONFIGURATION_CHANGED',
+      });
+    }
+    return verified;
+  }
   const transporter = getTransporter(config, password);
   try {
     await transporter.verify();
@@ -317,7 +476,7 @@ export async function markSmtpConnectionVerified(env) {
     smtpUsername: config.smtpUsername,
     smtpPasswordEncrypted: config.smtpPasswordEncrypted,
   }, {
-    $set: { smtpVerifiedAt: new Date() },
+    $set: { smtpVerifiedAt: new Date(), connectionVerifiedProvider: 'nodemailer' },
   }, { new: true }).select('+smtpPasswordEncrypted');
   if (!verified) {
     throw Object.assign(new Error('Email configuration changed during verification. Verify the connection again.'), {
@@ -440,9 +599,11 @@ export async function testEmailConfiguration(env, recipient) {
   return sendTestEmail(env, recipient);
 }
 
-export function getPublicEmailConfiguration(config) {
+export function getPublicEmailConfiguration(config, env = {}) {
+  const emailProvider = getProvider(env);
   if (!config) {
     return {
+      emailProvider,
       provider: 'gmail',
       senderName: '',
       senderEmail: '',
@@ -455,7 +616,13 @@ export function getPublicEmailConfiguration(config) {
       senderVerifiedAt: null,
     };
   }
+  const providerVerified = Boolean(config.smtpVerifiedAt) && (
+    emailProvider === 'resend'
+      ? config.connectionVerifiedProvider === 'resend'
+      : !config.connectionVerifiedProvider || config.connectionVerifiedProvider === 'nodemailer'
+  );
   return {
+    emailProvider,
     provider: config.provider,
     senderName: config.senderName,
     senderEmail: config.senderEmail,
@@ -464,7 +631,7 @@ export function getPublicEmailConfiguration(config) {
     smtpPort: config.smtpPort,
     enabled: config.enabled,
     smtpPasswordConfigured: Boolean(config.smtpPasswordEncrypted),
-    smtpVerifiedAt: config.smtpVerifiedAt,
+    smtpVerifiedAt: providerVerified ? config.smtpVerifiedAt : null,
     senderVerifiedAt: config.senderVerifiedAt,
   };
 }

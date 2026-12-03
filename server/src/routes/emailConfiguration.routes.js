@@ -22,10 +22,10 @@ const configSchema = requestSchema(z.object({
   provider: z.literal('gmail'),
   senderName: z.string().trim().min(1).max(100),
   senderEmail: z.string().trim().email().max(150),
-  smtpUsername: z.string().trim().email().max(150),
+  smtpUsername: z.string().trim().email().max(150).optional().default(''),
   smtpPassword: z.string().max(256).optional().default(''),
-  smtpHost: z.string().trim().min(1).max(253),
-  smtpPort: z.coerce.number().int().min(1).max(65535),
+  smtpHost: z.string().trim().min(1).max(253).optional().default('smtp.gmail.com'),
+  smtpPort: z.coerce.number().int().min(1).max(65535).optional().default(465),
   enabled: z.boolean(),
 }));
 const senderCodeSchema = requestSchema(z.object({

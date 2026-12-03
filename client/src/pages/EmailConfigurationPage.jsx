@@ -4,6 +4,7 @@ import api, { apiError } from '../services/api';
 import './EmailConfigurationPage.css';
 
 const defaultConfiguration = {
+  emailProvider: 'nodemailer',
   provider: 'gmail',
   senderName: 'SATTA143',
   senderEmail: '',
@@ -78,10 +79,12 @@ export default function EmailConfigurationPage() {
         provider: configuration.provider,
         senderName: configuration.senderName,
         senderEmail: configuration.senderEmail,
-        smtpUsername: configuration.smtpUsername,
-        smtpPassword,
-        smtpHost: configuration.smtpHost,
-        smtpPort: Number(configuration.smtpPort),
+        ...(configuration.emailProvider === 'nodemailer' ? {
+          smtpUsername: configuration.smtpUsername,
+          smtpPassword,
+          smtpHost: configuration.smtpHost,
+          smtpPort: Number(configuration.smtpPort),
+        } : {}),
         enabled: configuration.enabled,
       }),
       'Email configuration saved.',
@@ -116,7 +119,7 @@ export default function EmailConfigurationPage() {
 
   const verifySmtp = () => runAction(
     () => api.post('/admin/email-configuration/verify-smtp'),
-    'SMTP connection verified.',
+    configuration.emailProvider === 'resend' ? 'Resend connection verified.' : 'SMTP connection verified.',
   );
 
   const testEmail = () => runAction(
@@ -129,7 +132,7 @@ export default function EmailConfigurationPage() {
       <div className="email-configuration-heading">
         <div>
           <h1>Email Configuration</h1>
-          <p>Configure Gmail SMTP for account verification and password recovery.</p>
+          <p>Email delivery provider: {configuration.emailProvider === 'resend' ? 'Resend' : 'Nodemailer SMTP'}.</p>
         </div>
         <Link className="secondary-btn" to="/admin">Back to dashboard</Link>
       </div>
@@ -145,7 +148,7 @@ export default function EmailConfigurationPage() {
           <section className="panel">
             <h2>Service status</h2>
             <div className="email-configuration-status">
-              <Status label="SMTP connection" verified={Boolean(configuration.smtpVerifiedAt)} />
+              <Status label={configuration.emailProvider === 'resend' ? 'Resend connection' : 'SMTP connection'} verified={Boolean(configuration.smtpVerifiedAt)} />
               <Status label="Sender email ownership" verified={Boolean(configuration.senderVerifiedAt)} />
               <span className={`email-status ${configuration.enabled ? 'email-status--good' : 'email-status--pending'}`}>
                 Service: {configuration.enabled ? 'Enabled' : 'Disabled'}
@@ -154,9 +157,9 @@ export default function EmailConfigurationPage() {
           </section>
 
           <section className="panel">
-            <h2>SMTP settings</h2>
+            <h2>{configuration.emailProvider === 'resend' ? 'Sender settings' : 'SMTP settings'}</h2>
             <form className="email-configuration-form" onSubmit={saveConfiguration}>
-              <label>
+              {configuration.emailProvider === 'nodemailer' && <label>
                 SMTP Provider
                 <select
                   className="input"
@@ -165,7 +168,7 @@ export default function EmailConfigurationPage() {
                 >
                   <option value="gmail">Gmail</option>
                 </select>
-              </label>
+              </label>}
               <label>
                 Sender Name
                 <input className="input" value={configuration.senderName} onChange={event => setConfiguration({ ...configuration, senderName: event.target.value })} maxLength={100} required />
@@ -174,7 +177,7 @@ export default function EmailConfigurationPage() {
                 Sender Email
                 <input className="input" type="email" autoComplete="email" value={configuration.senderEmail} onChange={event => setConfiguration({ ...configuration, senderEmail: event.target.value })} required />
               </label>
-              <label>
+              {configuration.emailProvider === 'nodemailer' && <><label>
                 SMTP Username (Gmail account)
                 <input className="input" type="email" autoComplete="username" value={configuration.smtpUsername} onChange={event => setConfiguration({ ...configuration, smtpUsername: event.target.value })} required />
               </label>
@@ -198,13 +201,15 @@ export default function EmailConfigurationPage() {
               <label>
                 SMTP Port
                 <input className="input" type="number" min="465" max="587" value={configuration.smtpPort} onChange={event => setConfiguration({ ...configuration, smtpPort: event.target.value })} required />
-              </label>
+              </label></>}
               <label className="email-configuration-enable">
                 <input type="checkbox" checked={configuration.enabled} onChange={event => setConfiguration({ ...configuration, enabled: event.target.checked })} />
                 Enable Email Service
               </label>
               <p className="email-configuration-note">
-                Gmail requires the sender email to match the SMTP username. Use a Google App Password, not your Gmail account password; spaces in the pasted App Password are ignored.
+                {configuration.emailProvider === 'resend'
+                  ? 'Sender Email must match RESEND_FROM_EMAIL configured on the server.'
+                  : 'Gmail requires the sender email to match the SMTP username. Use a Google App Password, not your Gmail account password; spaces in the pasted App Password are ignored.'}
               </p>
               <button className="primary-btn" type="submit" disabled={busy}>
                 {busy ? 'Saving...' : 'Save Configuration'}
@@ -216,13 +221,13 @@ export default function EmailConfigurationPage() {
             <h2>Verify and test</h2>
             <p>Test messages are sent to the email address on your Superadmin account.</p>
             <div className="email-configuration-actions">
-              <button className="secondary-btn" type="button" onClick={verifySmtp} disabled={busy || !configuration.smtpPasswordConfigured}>
-                Verify SMTP Connection
+              <button className="secondary-btn" type="button" onClick={verifySmtp} disabled={busy || (configuration.emailProvider === 'nodemailer' && !configuration.smtpPasswordConfigured)}>
+                {configuration.emailProvider === 'resend' ? 'Verify Resend Connection' : 'Verify SMTP Connection'}
               </button>
-              <button className="secondary-btn" type="button" onClick={testEmail} disabled={busy || !configuration.smtpPasswordConfigured}>
+              <button className="secondary-btn" type="button" onClick={testEmail} disabled={busy || (configuration.emailProvider === 'nodemailer' && !configuration.smtpPasswordConfigured)}>
                 Test Email
               </button>
-              <button className="secondary-btn" type="button" onClick={startSenderVerification} disabled={busy || !configuration.smtpPasswordConfigured || Boolean(configuration.senderVerifiedAt)}>
+              <button className="secondary-btn" type="button" onClick={startSenderVerification} disabled={busy || (configuration.emailProvider === 'nodemailer' && !configuration.smtpPasswordConfigured) || Boolean(configuration.senderVerifiedAt)}>
                 {configuration.senderVerifiedAt ? 'Sender Email Verified' : 'Verify Sender Email'}
               </button>
             </div>

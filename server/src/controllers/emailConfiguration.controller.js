@@ -15,11 +15,11 @@ function hashSenderCode(code, env) {
     .digest('hex');
 }
 
-export async function getEmailConfiguration(_req, res) {
+export async function getEmailConfiguration(req, res) {
   const config = await getStoredEmailConfiguration();
   res.status(200).json({
     success: true,
-    data: { configuration: getPublicEmailConfiguration(config) },
+    data: { configuration: getPublicEmailConfiguration(config, req.app.locals.env) },
   });
 }
 
@@ -31,16 +31,17 @@ export async function updateEmailConfiguration(req, res) {
   res.status(200).json({
     success: true,
     message: 'Email configuration saved',
-    data: { configuration: getPublicEmailConfiguration(config) },
+    data: { configuration: getPublicEmailConfiguration(config, req.app.locals.env) },
   });
 }
 
 export async function verifySmtp(req, res) {
   const config = await markSmtpConnectionVerified(req.app.locals.env);
+  const provider = req.app.locals.env.EMAIL_PROVIDER || 'nodemailer';
   res.status(200).json({
     success: true,
-    message: 'SMTP connection verified',
-    data: { configuration: getPublicEmailConfiguration(config) },
+    message: provider === 'resend' ? 'Resend connection verified' : 'SMTP connection verified',
+    data: { configuration: getPublicEmailConfiguration(config, req.app.locals.env) },
   });
 }
 
@@ -64,7 +65,7 @@ export async function confirmSender(req, res) {
   res.status(200).json({
     success: true,
     message: 'Sender email verified',
-    data: { configuration: getPublicEmailConfiguration(config) },
+    data: { configuration: getPublicEmailConfiguration(config, req.app.locals.env) },
   });
 }
 
