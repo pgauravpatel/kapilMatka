@@ -1,4 +1,4 @@
-import { lazy,Suspense,useEffect,useState } from 'react';
+import { lazy,Suspense,useEffect,useRef,useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../app/providers/AuthProvider';
 import api,{apiError} from '../services/api';
@@ -12,12 +12,32 @@ const RichTextEditor=lazy(()=>import('../components/common/RichTextEditor'));
 export default function ForumPage({experts=false}){
  const {user}=useAuth();const endpoint=experts?'experts-forum':'guessing-forum';
  const [posts,setPosts]=useState([]);const [page,setPage]=useState(1);const [pages,setPages]=useState(1);const [loading,setLoading]=useState(true);const [error,setError]=useState('');
+ const requestedSharedPost=useRef(null);const scrolledSharedPost=useRef(null);
  const [composer,setComposer]=useState(false);const [text,setText]=useState('');const [plainText,setPlainText]=useState('');const [actionError,setActionError]=useState('');const [copiedPostId,setCopiedPostId]=useState(null);
  const [commentPost,setCommentPost]=useState(null);const [commentText,setCommentText]=useState('');const [commentError,setCommentError]=useState('');
  const [congrat,setCongrat]=useState(null);const [rewardMessage,setRewardMessage]=useState('');const [rewardPoints,setRewardPoints]=useState('10');
  const [likingPosts,setLikingPosts]=useState({});
  const load=async()=>{setLoading(true);setError('');try{const res=await api.get(`/${endpoint}`,{params:{page,limit:20}});setPosts(res.data.data.posts||[]);setPages(res.data.data.pagination?.pages||1)}catch(e){setError(apiError(e))}finally{setLoading(false)}};
  useEffect(()=>{load()},[endpoint,page]);
+ useEffect(()=>{
+  if(loading)return;
+  const fragment=window.location.hash.slice(1);
+  if(!fragment.startsWith('post-'))return;
+  let postId;
+  try{postId=decodeURIComponent(fragment.slice(5))}catch{return}
+  if(!/^[a-f\d]{24}$/i.test(postId))return;
+  const postElement=document.getElementById(`post-${postId}`);
+  if(postElement){
+   if(scrolledSharedPost.current!==postId){postElement.scrollIntoView({behavior:'smooth',block:'start'});scrolledSharedPost.current=postId}
+   return;
+  }
+  if(requestedSharedPost.current===postId)return;
+  requestedSharedPost.current=postId;
+  api.get(`/${endpoint}/${postId}`).then(response=>{
+   const sharedPost=response.data.data.post;
+   setPosts(current=>current.some(post=>post._id===sharedPost._id)?current:[sharedPost,...current]);
+  }).catch(()=>{});
+ },[endpoint,loading,posts]);
  const canPost=experts?(user&&(['admin','superadmin','expert'].includes(user.role)||(user.role==='user'&&user.expertsForumPostingEnabled))):!!user&&user.role!=='marketOwner';
  const canManagePosts=['admin','superadmin'].includes(user?.role);
  const submitPost=async()=>{setActionError('');const validationError=getForumPostValidationError(plainText);if(validationError){setActionError(validationError);return}try{await api.post(`/${endpoint}`,{content:text});setComposer(false);setText('');setPlainText('');await load()}catch(e){setActionError(apiError(e))}};

@@ -124,6 +124,19 @@
   background: #fff;
 }
 
+.market-record-table:not(.jodi-only-chart) td:nth-child(3n + 2) {
+  border-right: hidden;
+}
+
+.market-record-table:not(.jodi-only-chart) td:nth-child(3n) {
+  border-left: hidden;
+  border-right: hidden;
+}
+
+.market-record-table:not(.jodi-only-chart) td:nth-child(3n + 4) {
+  border-left: hidden;
+}
+
 .weekly-chart.market-chart-table-wrap .market-record-table .week-range {
   width: auto;
   padding: 2px 1px;

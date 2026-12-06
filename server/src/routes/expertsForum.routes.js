@@ -9,6 +9,7 @@ import Congratulation from '../models/Congratulation.js';
 import { createForumPostSchema } from '../validators/forum.validators.js';
 import { sanitizeForumPostContent } from '../utils/forumPostContent.js';
 import PostLike from '../models/PostLike.js';
+import { createGetForumPostHandler } from '../controllers/forumPost.controller.js';
 
 const router = Router();
 
@@ -23,6 +24,8 @@ router.get('/', authenticateOptional, async (req,res,next) => {
     res.json({success:true,data:{posts:posts.map(p=>({...p,content:sanitizeForumPostContent(p.content).html,comments:comments.filter(c=>c.postId.toString()===p._id.toString()),likesCount:likeCountsByPost.get(p._id.toString())||0,likedByMe:myLikedPostIds.has(p._id.toString()),congratulation:congrats.find(c=>c.originalPostId.toString()===p._id.toString())||null})),pagination:{page,limit,total,pages:Math.ceil(total/limit)}}});
   } catch(error){next(error)}
 });
+
+router.get('/:id', authenticateOptional, createGetForumPostHandler('experts'));
 
 router.post('/', authenticate, requireExpertPermission(), validateRequest(createForumPostSchema), async (req,res,next) => {
   try {

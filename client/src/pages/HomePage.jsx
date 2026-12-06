@@ -76,6 +76,7 @@ export default function HomePage(){
  const marketsQuery=useQuery({queryKey:['home-markets'],queryFn:async()=>{const res=await api.get('/markets');const data=res.data.data.markets||[];writeHomeCache(MARKET_CACHE_KEY,data);return data},initialData:cachedMarkets?.data,initialDataUpdatedAt:cachedMarkets?.updatedAt,staleTime:30000,refetchInterval:300000,refetchOnMount:true,refetchOnWindowFocus:true});
  const cachedLive=readHomeCache(LIVE_CACHE_KEY);
  const liveQuery=useQuery({queryKey:['home-live-results'],queryFn:async()=>{const res=await api.get('/results/live');const data=res.data.data;writeHomeCache(LIVE_CACHE_KEY,data);return data},initialData:cachedLive?.data,initialDataUpdatedAt:cachedLive?.updatedAt,staleTime:15000,refetchInterval:query=>query.state.data?.pollIntervalMs||60000,refetchOnMount:true,refetchOnWindowFocus:true});
+ const socialContactsQuery=useQuery({queryKey:['social-contacts'],queryFn:async()=>{const res=await api.get('/social-contacts');return res.data.data.socialContacts},staleTime:300000});
  const markets=marketsQuery.data||[];const liveResults=liveQuery.data?.entries||[];const fetchedAt=liveQuery.data?.fetchedAt||null;const pollIntervalMs=liveQuery.data?.pollIntervalMs||60000;
  const marketsLoading=marketsQuery.isPending&&!marketsQuery.data;const marketsError=marketsQuery.isError&&!markets.length?apiError(marketsQuery.error):'';
  const liveLoading=liveQuery.isPending&&!liveQuery.data;const liveError=liveQuery.isError&&!liveQuery.data?apiError(liveQuery.error):'';
@@ -123,12 +124,12 @@ export default function HomePage(){
   <div className="about-copy">Kapil-Matka.Net is the No. 1 informative Satta Matka platform. Our clean and easy-to-use layout makes results, charts and market information simple to explore.</div>
   <div className="disclaimer">** DISCLAIMER **<br/>This website is provided for informational and educational purposes only.</div>
   <div className="social-contact-icons" aria-label="Social contact platforms">
-    <span className="social-contact-icon whatsapp-icon" role="img" aria-label="WhatsApp">
+    <a className="social-contact-icon whatsapp-icon" href={socialContactsQuery.data?.whatsappNumber ? `https://wa.me/${socialContactsQuery.data.whatsappNumber.replace(/\D/g, '')}` : undefined} target="_blank" rel="noopener noreferrer" aria-label="Contact us on WhatsApp" aria-disabled={!socialContactsQuery.data?.whatsappNumber} tabIndex={socialContactsQuery.data?.whatsappNumber ? 0 : -1} title={socialContactsQuery.data?.whatsappNumber ? 'Contact us on WhatsApp' : 'WhatsApp number not configured'}>
       <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3.2A12.6 12.6 0 0 0 5.2 22.3L3.5 28.5l6.3-1.6A12.6 12.6 0 1 0 16 3.2Zm0 22.9c-2 0-3.9-.5-5.6-1.6l-.4-.2-3.7 1 1-3.6-.3-.4a10.3 10.3 0 1 1 9 4.8Zm5.7-7.7c-.3-.1-1.8-.9-2.1-1s-.5-.1-.7.2-.8 1-1 1.2-.4.2-.7.1a8.4 8.4 0 0 1-2.5-1.5 9.2 9.2 0 0 1-1.7-2.1c-.2-.3 0-.5.1-.6l.5-.6.3-.5c.1-.2 0-.4 0-.6l-1-2.3c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.2-1.2 2.8s1.2 3.2 1.4 3.4a11.5 11.5 0 0 0 4.4 4c.6.2 1.1.4 1.5.5.6.2 1.2.2 1.6.1.5-.1 1.8-.7 2-1.4.3-.7.3-1.3.2-1.4 0-.2-.2-.3-.5-.4Z"/></svg>
-    </span>
-    <span className="social-contact-icon telegram-icon" role="img" aria-label="Telegram">
+    </a>
+    <a className="social-contact-icon telegram-icon" href={socialContactsQuery.data?.telegramChannelUrl || undefined} target="_blank" rel="noopener noreferrer" aria-label="Open our Telegram channel" aria-disabled={!socialContactsQuery.data?.telegramChannelUrl} tabIndex={socialContactsQuery.data?.telegramChannelUrl ? 0 : -1} title={socialContactsQuery.data?.telegramChannelUrl ? 'Open our Telegram channel' : 'Telegram channel not configured'}>
       <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M27.5 5.2 23.8 26c-.3 1.5-1.1 1.9-2.3 1.2l-6.4-4.7-3.1 3c-.3.3-.6.6-1.2.6l.5-6.5 11.8-10.7c.5-.5-.1-.7-.7-.3L7.8 17.8l-6.3-2c-1.4-.4-1.4-1.4.3-2L26.4 4c1.2-.4 2.2.3 1.1 1.2Z"/></svg>
-    </span>
+    </a>
   </div>
   {/* <footer className="footer-main"><div className="footer-links"><Link to="/">TRICK</Link> <Link to="/markets/kalyan/chart">MATKA CHART</Link> <Link to="/">SITEMAP</Link></div><div><Link to="/">ABOUT US</Link> &nbsp; <Link to="/">TERMS &amp; CONDITIONS</Link> &nbsp; <Link to="/">PRIVACY POLICY</Link> &nbsp; <Link to="/account">CONTACT</Link></div><div className="footer-card"><b>Kapil-Matka.Net</b><span>ALL RIGHTS RESERVED (2026)</span><strong>SITE OWNER<br/>VIJAY SIR</strong></div></footer> */}
  </div>

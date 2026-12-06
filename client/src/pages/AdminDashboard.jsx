@@ -22,6 +22,8 @@ export default function AdminDashboard() {
   const [editingAdmin, setEditingAdmin] = useState(null);
   const [adminEditForm, setAdminEditForm] = useState({ username: '', email: '', mobile: '', password: '' });
   const [marketForm, setMarketForm] = useState(blankMarket);
+  const [socialContacts, setSocialContacts] = useState({ whatsappNumber: '', telegramChannelUrl: '' });
+  const [savingSocialContacts, setSavingSocialContacts] = useState(false);
   const [search, setSearch] = useState('');
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
@@ -34,8 +36,8 @@ export default function AdminDashboard() {
         api.get('/admin/users', { params: { search, limit: 100, page: userPage } }),
         api.get('/markets/manage'),
       ];
-      if (isSuperadmin) requests.push(api.get('/admin/admins'));
-      const [usersResult, marketsResult, adminsResult] = await Promise.allSettled(requests);
+      if (isSuperadmin) requests.push(api.get('/admin/admins'), api.get('/social-contacts'));
+      const [usersResult, marketsResult, adminsResult, socialContactsResult] = await Promise.allSettled(requests);
       const errors = [];
       if (usersResult.status === 'fulfilled') {
         setUsers(usersResult.value.data.data.users || []);
@@ -47,6 +49,9 @@ export default function AdminDashboard() {
       if (adminsResult?.status === 'fulfilled') {
         setAdmins(adminsResult.value.data.data.users || []);
       } else if (adminsResult?.status === 'rejected') errors.push(apiError(adminsResult.reason));
+      if (socialContactsResult?.status === 'fulfilled') {
+        setSocialContacts(socialContactsResult.value.data.data.socialContacts);
+      } else if (socialContactsResult?.status === 'rejected') errors.push(apiError(socialContactsResult.reason));
       setError(errors.join(' '));
     } catch (requestError) {
       setError(apiError(requestError));
@@ -174,6 +179,22 @@ export default function AdminDashboard() {
     }
   };
 
+  const saveSocialContacts = async (event) => {
+    event.preventDefault();
+    setError('');
+    setMessage('');
+    setSavingSocialContacts(true);
+    try {
+      const result = await api.put('/social-contacts', socialContacts);
+      setSocialContacts(result.data.data.socialContacts);
+      setMessage('Social contact settings saved.');
+    } catch (requestError) {
+      setError(apiError(requestError));
+    } finally {
+      setSavingSocialContacts(false);
+    }
+  };
+
   const setOwnerField = (field, value) => {
     setMarketForm(current => ({ ...current, owner: { ...current.owner, [field]: value } }));
   };
@@ -184,6 +205,19 @@ export default function AdminDashboard() {
       {isSuperadmin && <p><Link className="secondary-btn" to="/admin/email-configuration">Email Configuration</Link></p>}
       {error && <div className="panel error-text" role="alert">{error}</div>}
       {message && <div className="panel" role="status">{message}</div>}
+
+      {isSuperadmin && <section className="panel">
+        <h2>Social Contact Settings</h2>
+        <form onSubmit={saveSocialContacts} className="admin-form">
+          <label>WhatsApp number with country code
+            <input className="input" type="tel" autoComplete="off" placeholder="+919876543210" value={socialContacts.whatsappNumber} onChange={event => setSocialContacts({ ...socialContacts, whatsappNumber: event.target.value })} maxLength={20} />
+          </label>
+          <label>Telegram channel link
+            <input className="input" type="url" autoComplete="url" placeholder="https://t.me/channelname" value={socialContacts.telegramChannelUrl} onChange={event => setSocialContacts({ ...socialContacts, telegramChannelUrl: event.target.value })} maxLength={500} />
+          </label>
+          <button className="primary-btn" type="submit" disabled={savingSocialContacts}>{savingSocialContacts ? 'Saving...' : 'Save Social Contacts'}</button>
+        </form>
+      </section>}
 
       <section className="panel">
         <h2>User and Permission Management</h2>
