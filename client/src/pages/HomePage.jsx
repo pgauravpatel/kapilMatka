@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import api,{apiError} from '../services/api';
 import './LiveAnk.css';
 import './SocialIcons.css';
@@ -72,6 +73,13 @@ const LIVE_CACHE_KEY='kapil-matka:home-live-results';
 function readHomeCache(key){try{const cached=JSON.parse(window.localStorage.getItem(key));return cached&&typeof cached.updatedAt==='number'&&cached.data!==undefined?cached:null}catch{return null}}
 function writeHomeCache(key,data){try{window.localStorage.setItem(key,JSON.stringify({data,updatedAt:Date.now()}))}catch{}}
 export default function HomePage(){
+ const location=useLocation();const navigate=useNavigate();
+ useEffect(()=>{
+  const params=new URLSearchParams(location.search);
+  const forum=params.get('forum');const postId=params.get('post');
+  if(!['guessing','experts'].includes(forum)||! /^[a-f\d]{24}$/i.test(postId||''))return;
+  navigate(`/${forum}-forum#post-${encodeURIComponent(postId)}`,{replace:true});
+ },[location.search,navigate]);
  const cachedMarkets=readHomeCache(MARKET_CACHE_KEY);
  const marketsQuery=useQuery({queryKey:['home-markets'],queryFn:async()=>{const res=await api.get('/markets');const data=res.data.data.markets||[];writeHomeCache(MARKET_CACHE_KEY,data);return data},initialData:cachedMarkets?.data,initialDataUpdatedAt:cachedMarkets?.updatedAt,staleTime:30000,refetchInterval:300000,refetchOnMount:true,refetchOnWindowFocus:true});
  const cachedLive=readHomeCache(LIVE_CACHE_KEY);
