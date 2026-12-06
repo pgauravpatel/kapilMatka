@@ -86,7 +86,7 @@ export default function RegisterPage() {
       <div className="panel">
         <h1 style={{ textAlign: 'center' }}>Register</h1>
         {message.text && (
-          <p role={message.error ? 'alert' : 'status'} style={{ color: message.error ? '#b00020' : '#008a38' }}>
+          <p role={message.error ? 'alert' : 'status'} style={{ color: message.error ? '#b00020' : '#060' }}>
             {message.text}
           </p>
         )}

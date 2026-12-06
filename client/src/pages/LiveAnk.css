@@ -25,8 +25,39 @@
 
 .live-final-ank-content {
   font-size: 17px;
-  font-weight: 800;
+  font-weight: 750;
   line-height: 1.4;
+}
+
+.matka-information {
+  border-top: 1px solid #999;
+}
+
+.matka-information-section {
+  padding: 14px 12px;
+  border-bottom: 1px solid #ddd;
+  text-align: center;
+}
+
+.matka-information-section h2 {
+  margin: 3px 0 10px;
+  color: var(--blue);
+  font-size: 18px;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.matka-information-section p {
+  margin: 0 0 10px;
+  color: var(--ink);
+  font-size: 14px !important;
+  font-weight: 400;
+  line-height: 1.55;
+  text-align: center;
+}
+
+.matka-information-section p:last-child {
+  margin-bottom: 0;
 }
 
 .live-ank-card:hover .live-final-ank-track,
@@ -52,5 +83,103 @@
 
   .live-final-ank-content[aria-hidden='true'] {
     display: none;
+  }
+}
+
+.market-row.matak-result {
+  min-height: 175px;
+  margin-top: 1px;
+  padding: 14px 64px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  background: #fff;
+  color: #111;
+  border-bottom: 1px solid #111;
+  text-align: center;
+}
+
+.matak-result .market-name {
+  display: block;
+  max-width: 100%;
+  color: #111;
+  font-size: 25px;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.market-row.matak-result .result {
+  color: #111;
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.matak-result .market-day {
+  width: 100px;
+  margin: 4px auto;
+  border-radius: 5px;
+  background: #2563eb;
+  color: #fff;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.market-row.matak-result .time {
+  color: #111;
+  font-size: 18px;
+  line-height: 1.35;
+}
+
+.matak-result .market-chart-link {
+  position: absolute;
+  top: 50%;
+  padding: 6px;
+  transform: translateY(-50%);
+  border-radius: 5px;
+  background: #286719;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.matak-result .jodi-chart-link {
+  left: 10px;
+}
+
+.matak-result .panel-chart-link {
+  right: 10px;
+}
+
+@media (max-width: 480px) {
+  .market-row.matak-result {
+    min-height: 155px;
+    padding: 12px 54px;
+  }
+
+  .matak-result .market-name,
+  .market-row.matak-result .result {
+    font-size: 22px;
+  }
+
+  .market-row.matak-result .time {
+    font-size: 14px;
+  }
+
+  .matak-result .market-chart-link {
+    padding: 5px;
+    font-size: 13px;
+  }
+
+  .matak-result .jodi-chart-link {
+    left: 6px;
+  }
+
+  .matak-result .panel-chart-link {
+    right: 6px;
   }
 }

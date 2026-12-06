@@ -1,18 +1,84 @@
-import { useEffect,useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import api,{apiError} from '../services/api';
 import './LiveAnk.css';
 import './SocialIcons.css';
 
 const faq=[['WHAT IS SATTA MATKA?','Satta Matka is a number-based market results and chart information website.'],['WHAT IS MATKA OPEN & MATKA CLOSE?','Open shows the first declared panel and Close shows the final declared panel.'],['WHAT IS SATTA CHART ANALYSIS?','Charts help users view historical Jodi and Panel records.'],['WHAT ARE SATTA MATKA CHATS?','Community sections for member discussions and daily market information.'],['WHICH IS THE BEST WEBSITE TO VIEW SATTA MATTA RESULTS?','Kapil-Matka provides fast and easy-to-read daily market updates.']];
+const informationalSections=[
+ ['Introduction to Satta Matka Services',[
+  'Satta Matka provides players who track the different Matka markets with information on Matka games, updated results, and records of past charts. Modern platforms are designed with data available in a well-organized format to allow visitors to know daily charts, archives, and the gameplay of various markets.',
+  'Kapil-Matka.Net displays information, including open-close results and old charts, in a clear, readable format. Satta Matka services are convenient, with digital access available anytime, anywhere, on mobile or desktop.',
+  'Get updated data charts, matka tips, and easy navigation. Matka-related platforms provide users with easy access to review records, learn about formats, and find information without confusion.',
+  'Satta Matka Kalyan information can be found online, and people can browse Online Matka Results on their mobile devices.',
+  'We have designed our site to be accessible to people who need easy-to-understand information about DP Boss Satta Matka, Kalyan Matka, and other popular markets. We use simple language so that updates are easy to understand.',
+  'This site also features live market results, Golden Ank and Final Ank updates, market timings, Jodi and Panel charts, and separate Guessing and Experts forums.'
+ ]],
+ ['History of Satta Matka',[
+  'Satta Matka dates back to a few decades, when theoretical activities were associated with cotton rate announcements in the trading exchanges. Participants would forecast opening and closing rates, and the format has now changed to a numerical one. Over time, the practice evolved into a more systematic form in which the numbers were chosen and the results announced at regular intervals.',
+  'With technological advancements, the paper-based nature was moved to an online platform, making the information easily accessible. Matka nowadays is traced most often via Satta Matka sites, which keep result records and archives of charts, using a system that has shifted to digital exchanges and no longer relies on physical exchange.'
+ ]],
+ ['Knowledge of Satta Matka',[
+  'It is very important to know the language and the structure of Satta Matka markets. Understanding terms such as single numbers, number of jodi, and combination of patti, as well as how Satta results are presented in charts, is usually part of the knowledge.',
+  'Users tend to pay attention to how historical data is organized, how different markets differ, and how to interpret records properly. This knowledge can help visitors navigate platforms, compare past results, and learn the format used to present them.'
+ ]],
+ ['Best Website to Check Satta Matka Results',[
+  'Kapil-Matka.Net presents Satta Matka Kalyan results in a clear format. We aim to keep results easy to read, refresh available updates regularly, maintain historical charts, and organize information by market. Mobile-friendly pages and structured charts make the information easier to browse.',
+  'Visitors can view the Today Live Matka Result section, market timings, and daily updates for markets such as Kalyan, Main Bazar, and others listed on this site.',
+  'Matka charts help users view past numbers in a table format. Visitors can open available market charts and switch between Jodi and Panel views.'
+ ]],
+ ['Satta Matka Technique',[
+  'The Satta Matka "Technique" simply means knowledge of how results are organized and how charts display historical information. Some users take time to learn how to use charts, where to find numbers, and how various markets present their records.',
+  'This is an approach to understanding schedules and the numbers recorded over time; past results do not guarantee or predict future results.',
+  'Our Satta Matka Kalyan pages present these structures to help visitors read charts and understand the information displayed.'
+ ]],
+ ['SATTA NUMBER TRICK TODAY',[
+  'Daily references commonly focus on number formats or chart observations with the current data. These information-based sections compare historical figures and show how results have appeared at various times. Organized chart records help visitors explore the available information systematically.'
+ ]],
+ ['Type of Satta Matka',[
+  'Matka systems use several formats, characterized by the arrangement and display of numbers. These typically include single numbers, 2-digit doubles called jodi, and 3-digit groups called patti or panna. Each format has its own approach to chart presentation and results. Knowing these distinctions helps visitors interpret data and browse records across markets. This site provides Matka charts, Jodi charts, Panel charts, and market result pages.'
+ ]],
+ ['Different Variants of Matka Games',[
+  'Multiple Satta market variants have their own schedules and formats. Common markets include Kalyan Matka, Milan Market, Rajdhani Matka Market, Time Bazar Market, and Main Bazar Satta Matka. Their results are presented in market listings and charts, allowing visitors to switch between markets and review their records.'
+ ]],
+ ['Fastest Satta Matka Website',[
+  'Fast access to information matters. This site organizes market results, chart links, and forum sections for mobile and desktop browsing. Visitors can switch between sections and view available Online Matka Results in one place.'
+ ]],
+ ['Looking for Free Kalyan Matka Tips?',[
+  'Many visitors look for chart-reading, terminology, and market information. Educational sections can explain how records are kept, how chart formats are interpreted, and how result structures are presented.',
+  'At Kapil-Matka.Net, visitors can explore market charts, daily result updates, and community discussions in the Guessing Forum.',
+  'You can also check market results and chart updates available on this site.'
+ ]],
+ ['Profitable Matka Game with Fast Money',[
+  'Profitability is not assured, and number-based speculative activities can involve financial loss. No chart or technique can guarantee fast money or a winning result. Consider the legal and financial implications carefully before taking part.'
+ ]],
+ ['Indian People and Satta Matka',[
+  'Satta Matka has become a widely discussed topic, and people often look for market information, updates, and historical charts. This site organizes those materials so visitors can browse market records and learn how results are presented.'
+ ]],
+ ['Fun Facts About Kalyan Satta Matka',[
+  'Matka charts group results by market and date, helping visitors browse older entries. Commonly viewed markets include Milan Day, Milan Night, Kalyan, Main Bazar, and other market listings.',
+  'Jodi and Panel charts display different number formats. Visitors can open a market chart from the live market list and choose the available chart view.'
+ ]],
+ ['Funding Source',[
+  'Matka should not be treated as a dependable source of income. Results are uncertain, and taking part can involve financial loss. Be cautious of claims that promise cash prizes, certain wins, or guaranteed returns.'
+ ]],
+ ['Accurate and Quick Results',[
+  'The home page brings available live results and market timings together. Each market also links to its Jodi and Panel charts, where visitors can browse historical records and select a date range.'
+ ]]
+];
 function normalizeMarketName(value){return String(value||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')}
+const MARKET_CACHE_KEY='kapil-matka:home-markets';
+const LIVE_CACHE_KEY='kapil-matka:home-live-results';
+function readHomeCache(key){try{const cached=JSON.parse(window.localStorage.getItem(key));return cached&&typeof cached.updatedAt==='number'&&cached.data!==undefined?cached:null}catch{return null}}
+function writeHomeCache(key,data){try{window.localStorage.setItem(key,JSON.stringify({data,updatedAt:Date.now()}))}catch{}}
 export default function HomePage(){
- const [markets,setMarkets]=useState([]);const [liveResults,setLiveResults]=useState([]);const [fetchedAt,setFetchedAt]=useState(null);const [pollIntervalMs,setPollIntervalMs]=useState(60000);
- const [marketsLoading,setMarketsLoading]=useState(true);const [liveLoading,setLiveLoading]=useState(true);const [marketsError,setMarketsError]=useState('');const [liveError,setLiveError]=useState('');
- const loadMarkets=async()=>{setMarketsLoading(true);setMarketsError('');try{const res=await api.get('/markets');setMarkets(res.data.data.markets||[])}catch(e){setMarketsError(apiError(e))}finally{setMarketsLoading(false)}};
- const loadLiveResults=async({silent=false}={})=>{if(!silent)setLiveLoading(true);setLiveError('');try{const res=await api.get('/results/live');setLiveResults(res.data.data.entries||[]);setFetchedAt(res.data.data.fetchedAt);setPollIntervalMs(res.data.data.pollIntervalMs||60000)}catch(e){setLiveError(apiError(e))}finally{if(!silent)setLiveLoading(false)}};
- useEffect(()=>{loadMarkets();loadLiveResults()},[]);
- useEffect(()=>{const timer=window.setInterval(()=>loadLiveResults({silent:true}),pollIntervalMs);return()=>window.clearInterval(timer)},[pollIntervalMs]);
+ const cachedMarkets=readHomeCache(MARKET_CACHE_KEY);
+ const marketsQuery=useQuery({queryKey:['home-markets'],queryFn:async()=>{const res=await api.get('/markets');const data=res.data.data.markets||[];writeHomeCache(MARKET_CACHE_KEY,data);return data},initialData:cachedMarkets?.data,initialDataUpdatedAt:cachedMarkets?.updatedAt,staleTime:30000,refetchInterval:300000,refetchOnMount:true,refetchOnWindowFocus:true});
+ const cachedLive=readHomeCache(LIVE_CACHE_KEY);
+ const liveQuery=useQuery({queryKey:['home-live-results'],queryFn:async()=>{const res=await api.get('/results/live');const data=res.data.data;writeHomeCache(LIVE_CACHE_KEY,data);return data},initialData:cachedLive?.data,initialDataUpdatedAt:cachedLive?.updatedAt,staleTime:15000,refetchInterval:query=>query.state.data?.pollIntervalMs||60000,refetchOnMount:true,refetchOnWindowFocus:true});
+ const markets=marketsQuery.data||[];const liveResults=liveQuery.data?.entries||[];const fetchedAt=liveQuery.data?.fetchedAt||null;const pollIntervalMs=liveQuery.data?.pollIntervalMs||60000;
+ const marketsLoading=marketsQuery.isPending&&!marketsQuery.data;const marketsError=marketsQuery.isError&&!markets.length?apiError(marketsQuery.error):'';
+ const liveLoading=liveQuery.isPending&&!liveQuery.data;const liveError=liveQuery.isError&&!liveQuery.data?apiError(liveQuery.error):'';
  const goldenAnk=liveResults.find(entry=>entry.key==='golden-ank');
  const finalAnk=liveResults.find(entry=>entry.key==='final-ank');
  const marketResults=liveResults.filter(entry=>entry.key!=='golden-ank'&&entry.key!=='final-ank');
@@ -21,7 +87,7 @@ export default function HomePage(){
   <div className="nav-band"><Link to="/">HOME</Link><Link to="/guessing-forum">CHART</Link><Link to="/account">TRACK</Link></div> */}
   <div className="green-strip">Kapil-Matka.Net is the top-rated Satta Matka platform in India.<br/>We offer latest satta results, charts and market insights.</div>
     <div className="ticker">
-      <div className="ticker-top">Today Matka Lucky Number<br/>20/11/2026</div>
+      <div className="subnav-strip">Today Matka Lucky Number<br/>20/11/2026</div>
       <div className="live-ank-grid">
         <div className="ticker-card live-ank-card">
           <strong>Golden Ank</strong>
@@ -38,11 +104,11 @@ export default function HomePage(){
           </div>
         </div>
       </div>
-      <div className="ticker-top">!! LIVE RESULT !!</div>
-      {liveLoading&&liveResults.length===0?<div className="ticker-card featured"><strong>LIVE RESULT</strong><div className="result">Loading...</div></div>:liveError&&liveResults.length===0?<div className="ticker-card featured"><strong>LIVE RESULT</strong><div className="result">{liveError}</div><button className="secondary-btn" onClick={()=>loadLiveResults()}>Retry</button></div>:liveResults.length===0?<div className="ticker-card featured"><strong>LIVE RESULT</strong><div className="result">No live results are available.</div><button className="secondary-btn" onClick={()=>loadLiveResults()}>Refresh</button></div>:<>{marketResults.map((entry,index)=><div className="ticker-card featured" key={`${entry.key}-${index}`}><strong>{entry.name.toUpperCase()}</strong><div className="result">{entry.result||'Loading...'}</div></div>)}<div className="ticker-card featured"><div className="time">Source refresh: {fetchedAt?new Date(fetchedAt).toLocaleString():'waiting for first fetch'} · every {Math.max(1,Math.round(pollIntervalMs/1000))} seconds</div><button className="secondary-btn" onClick={()=>loadLiveResults()}>Refresh</button></div></>}
+      <div className="subnav-strip">!! LIVE RESULT !!</div>
+      {liveLoading&&liveResults.length===0?<div className="ticker-card featured"><strong>LIVE RESULT</strong><div className="result">Loading...</div></div>:liveError&&liveResults.length===0?<div className="ticker-card featured"><strong>LIVE RESULT</strong><div className="result">{liveError}</div><button className="secondary-btn" onClick={()=>liveQuery.refetch()}>Retry</button></div>:liveResults.length===0?<div className="ticker-card featured"><strong>LIVE RESULT</strong><div className="result">No live results are available.</div><button className="secondary-btn" onClick={()=>liveQuery.refetch()}>Refresh</button></div>:<>{marketResults.map((entry,index)=><div className="ticker-card featured" key={`${entry.key}-${index}`}><strong>{entry.name.toUpperCase()}</strong><div className="result">{entry.result||'Loading...'}</div></div>)}<div className="ticker-card featured"><div className="time">Source refresh: {fetchedAt?new Date(fetchedAt).toLocaleString():'waiting for first fetch'} · every {Math.max(1,Math.round(pollIntervalMs/1000))} seconds</div><button className="secondary-btn" onClick={()=>liveQuery.refetch()}>Refresh</button></div></>}
     </div>
   <div className="subnav-strip">TODAY LIVE MATKA RESULT</div>
-  <section className="market-list">{marketsLoading&&<div className="market-row loading-text">Loading markets...</div>}{marketsError&&<div className="market-row error-text">{marketsError} <button className="secondary-btn" onClick={loadMarkets}>Retry</button></div>}{!marketsLoading&&!marketsError&&markets.length===0&&<div className="market-row">No markets available.</div>}{markets.map(m=>{const r=m.result;return <div className="market-row" key={m.slug}><div className="market-name-controls"><Link className="market-name" to={`/markets/${m.slug}/chart`}>{m.name.toUpperCase()}</Link><div className="market-chart-controls"><Link className="secondary-btn" to={`/markets/${m.slug}/chart?mode=jodi`}>Jodi</Link><Link className="secondary-btn" to={`/markets/${m.slug}/chart?mode=panel`}>Panel</Link></div></div><div className="result">{r?`${r.openPanel||'---'}-${r.jodi||'--'}-${r.closePanel||'---'}`:'---'}</div><div className="time">{m.openTime||''}{m.openTime&&m.closeTime?' - ':''}{m.closeTime||''}</div></div>})}</section>
+  <section className="market-list">{marketsLoading&&<div className="market-row loading-text">Loading markets...</div>}{marketsError&&<div className="market-row error-text">{marketsError} <button className="secondary-btn" onClick={()=>marketsQuery.refetch()}>Retry</button></div>}{!marketsLoading&&!marketsError&&markets.length===0&&<div className="market-row">No markets available.</div>}{markets.map(m=>{const r=m.result;const schedule=m.schedule||m.days||(m.slug==='time-bazar'?'Mon-Sat':'Daily');return <div className="market-row matak-result" key={m.slug}><Link className="market-name" to={`/markets/${m.slug}/chart`}>{m.name.toUpperCase()}</Link><div className="result">{r?`${r.openPanel||'---'}-${r.jodi||'--'}-${r.closePanel||'---'}`:'---'}</div><div className="market-day">{schedule}</div><div className="time">{m.openTime||''}{m.openTime&&m.closeTime?' ':''}{m.closeTime||''}</div><Link className="market-chart-link jodi-chart-link" to={`/markets/${m.slug}/chart?mode=jodi`}>Jodi</Link><Link className="market-chart-link panel-chart-link" to={`/markets/${m.slug}/chart?mode=panel`}>Panel</Link></div>})}</section>
   <div className="chart-section"><div className="chart-heading">DAILY GAMES ZONE</div></div>
   <div className="shortcut-grid"><Link to="/guessing-forum">Guessing Forum</Link><Link to="/experts-forum">Expert Forum</Link><Link to="/markets/kalyan/chart">Weekly Ank Jodi &amp; Patti Chart</Link><Link to="/markets/milan-day/chart">All Matka Charts</Link><Link to="/markets/rajdhani-night/chart">220 Patti Charts</Link></div>
   <div className="subnav-strip">Weekly Patti Or Panel Chart 16-11-2026 To 22-11-2026</div>
@@ -52,6 +118,7 @@ export default function HomePage(){
   <div className="info-block"><h3>Fun Facts About Kalyan Satta Matka</h3><p>Charts and results are displayed for informational and educational purposes.</p></div>
   <div className="info-block"><h3>Funding source</h3><p>Explore market information while following local laws and regulations.</p></div>
   <div className="info-block"><h3>Accurate and quick results</h3><p>Fast, clear and reliable presentation of publicly available historical records.</p></div>
+  <section className="matka-information" aria-label="Matka market information">{informationalSections.map(([title,paragraphs])=><article className="matka-information-section" key={title}><h2>{title}</h2>{paragraphs.map((paragraph,index)=><p key={index}>{paragraph}</p>)}</article>)}</section>
   <section>{faq.map(([q,a])=><details className="faq-item" key={q}><summary>{q}</summary><p>{a}</p></details>)}</section>
   <div className="about-copy">Kapil-Matka.Net is the No. 1 informative Satta Matka platform. Our clean and easy-to-use layout makes results, charts and market information simple to explore.</div>
   <div className="disclaimer">** DISCLAIMER **<br/>This website is provided for informational and educational purposes only.</div>

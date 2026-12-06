@@ -97,7 +97,7 @@ export default function ForgotPasswordPage() {
       <div className="panel">
         <h1 style={{ textAlign: 'center' }}>Forgot password</h1>
         {message.text && (
-          <p role={message.error ? 'alert' : 'status'} style={{ color: message.error ? '#b00020' : '#008a38' }}>
+          <p role={message.error ? 'alert' : 'status'} style={{ color: message.error ? '#b00020' : '#060' }}>
             {message.text}
           </p>
         )}

@@ -1,0 +1,230 @@
+.market-chart-page {
+  width: 100%;
+  min-width: 0;
+  padding: 6px;
+}
+
+.market-chart-header {
+  border: 1px solid #222;
+  background: #fff;
+  text-align: center;
+}
+
+.market-chart-back {
+  display: inline-block;
+  margin: 8px;
+  color: #0756b5;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.market-chart-header h1 {
+  margin: 8px 4px;
+  color: #111;
+  font-size: 24px;
+  line-height: 1.2;
+}
+
+.market-chart-description {
+  padding: 6px 8px;
+  border-top: 2px solid #217a24;
+  border-bottom: 2px solid #217a24;
+}
+
+.market-chart-description h2 {
+  margin: 0 0 4px;
+  color: #0756b5;
+  font-size: 17px;
+}
+
+.market-chart-description p {
+  margin: 0;
+  color: #111;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.market-chart-result {
+  display: flex;
+  min-height: 76px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  background: #ffc107;
+  color: #111;
+}
+
+.market-chart-result strong {
+  color: #0756b5;
+  font-size: 17px;
+}
+
+.market-chart-result span {
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.market-chart-actions {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 10px 0 4px;
+}
+
+.market-chart-actions button {
+  min-height: 34px;
+}
+
+.market-chart-range-note {
+  margin: 3px 0 8px;
+  color: #333;
+  font-size: 12px;
+  text-align: center;
+}
+
+.weekly-chart.market-chart-table-wrap {
+  width: 100%;
+  overflow-x: hidden;
+  border: 1px solid #111;
+}
+
+.weekly-chart.market-chart-table-wrap .market-record-table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+  border: 1px solid #111;
+  border-collapse: collapse;
+  background: #fff;
+  color: #000;
+}
+
+.market-record-table .market-date-column {
+  width: 15%;
+}
+
+.weekly-chart.market-chart-table-wrap .market-record-table th,
+.weekly-chart.market-chart-table-wrap .market-record-table td {
+  padding: 2px 0;
+  border: 1px solid #333;
+  color: #000;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+  text-shadow: none;
+  overflow-wrap: anywhere;
+}
+
+.weekly-chart.market-chart-table-wrap .market-record-table th {
+  background: #ffc107;
+  font-size: 14px;
+}
+
+.weekly-chart.market-chart-table-wrap .market-record-table td:nth-child(n + 2) {
+  background: #fff;
+}
+
+.weekly-chart.market-chart-table-wrap .market-record-table .week-range {
+  width: auto;
+  padding: 2px 1px;
+  font-size: 10px;
+}
+
+.market-record-table .chart-panel-value {
+  height: 46px;
+  font-size: 10px;
+}
+
+.market-record-table .chart-panel-value span {
+  display: block;
+  line-height: 1;
+}
+
+.weekly-chart.market-chart-table-wrap .market-record-table .jodi-cell {
+  height: 46px;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.market-record-table .unknown-result {
+  color: #d72628 !important;
+}
+
+.market-chart-empty {
+  margin: 0;
+  padding: 12px;
+  text-align: center;
+}
+
+.market-chart-bottom {
+  height: 1px;
+}
+
+@media (max-width: 640px) {
+  .market-chart-page {
+    padding: 4px;
+  }
+
+  .market-chart-header h1 {
+    font-size: 20px;
+  }
+
+  .market-chart-description h2 {
+    font-size: 14px;
+  }
+
+  .market-chart-description p {
+    font-size: 10px;
+  }
+
+  .market-chart-result {
+    min-height: 64px;
+  }
+
+  .market-chart-result span {
+    font-size: 18px;
+  }
+
+  .market-chart-actions {
+    gap: 6px;
+  }
+
+  .market-chart-actions button {
+    min-height: 32px;
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+
+  .weekly-chart.market-chart-table-wrap .market-record-table th {
+    font-size: 9px;
+  }
+
+  .weekly-chart.market-chart-table-wrap .market-record-table .week-range {
+    font-size: 7px;
+  }
+
+  .market-record-table .chart-panel-value,
+  .weekly-chart.market-chart-table-wrap .market-record-table .jodi-cell {
+    height: 38px;
+    font-size: 9px;
+  }
+
+  .market-record-table .chart-panel-value span {
+    line-height: 1;
+  }
+}
+
+@media (max-width: 380px) {
+  .weekly-chart.market-chart-table-wrap .market-record-table th {
+    font-size: 8px;
+  }
+
+  .weekly-chart.market-chart-table-wrap .market-record-table .week-range {
+    font-size: 6px;
+  }
+
+  .market-record-table .chart-panel-value,
+  .weekly-chart.market-chart-table-wrap .market-record-table .jodi-cell {
+    font-size: 8px;
+  }
+}

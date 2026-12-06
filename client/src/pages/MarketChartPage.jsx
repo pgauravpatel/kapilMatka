@@ -1,6 +1,7 @@
-import { useEffect,useMemo,useState } from 'react';
+import { Fragment,useEffect,useMemo,useRef,useState } from 'react';
 import { Link,useParams,useSearchParams } from 'react-router-dom';
 import api,{apiError} from '../services/api';
+import './MarketChartPage.css';
 
 const DAY_LABELS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 
@@ -15,14 +16,37 @@ function splitPanel(panel){
   return [clean[0]||'*',clean[1]||'*',clean[2]||'*'];
 }
 
+function formatResult(record,mode){
+  if(mode==='jodi')return record?.jodi||'**';
+  if(!record)return '----**----';
+  return `${record.openPanel||record.openResult||'---'}-${record.jodi||'--'}-${record.closePanel||record.closeResult||'---'}`;
+}
+
+function getTwoYearRange(){
+  const end=new Date();
+  const start=new Date(end);
+  start.setUTCFullYear(start.getUTCFullYear()-2);
+  return {startDate:isoDate(start),endDate:isoDate(end)};
+}
+
 export default function MarketChartPage(){
- const {marketSlug}=useParams();const [search]=useSearchParams();
- const [range,setRange]=useState('all');const [custom,setCustom]=useState({start:'',end:''});
- const [mode,setMode]=useState(search.get('mode')==='jodi'?'jodi':'both');
+ const {marketSlug}=useParams();
+ const [searchParams]=useSearchParams();
+ const mode=searchParams.get('mode')==='jodi'?'jodi':'both';
+ const [showFullChart,setShowFullChart]=useState(false);
+ const [reloadKey,setReloadKey]=useState(0);
  const [market,setMarket]=useState(null);const [rows,setRows]=useState([]);const [loading,setLoading]=useState(true);const [error,setError]=useState('');
- const load=async()=>{setLoading(true);setError('');try{const params={range,displayMode:mode};if(range==='custom'){params.startDate=custom.start;params.endDate=custom.end}const res=await api.get(`/charts/${marketSlug}`,{params});setMarket(res.data.data.market);setRows(res.data.data.rows)}catch(e){setError(apiError(e));setMarket(null);setRows([])}finally{setLoading(false)}};
- useEffect(()=>{load()},[marketSlug,range,custom.start,custom.end,mode]);
- const applyCustom=e=>{e.preventDefault();if(!custom.start||!custom.end){setError('Select both custom start and end dates.');return}setRange('custom')};
+ const bottomRef=useRef(null);
+ const retryLoad=()=>{setError('');setLoading(true);setReloadKey(current=>current+1)};
+ useEffect(()=>{
+  let active=true;
+  const params=showFullChart?{range:'all',displayMode:mode}:{...getTwoYearRange(),range:'custom',displayMode:mode};
+  api.get(`/charts/${marketSlug}`,{params})
+   .then(res=>{if(active){setMarket(res.data.data.market);setRows(res.data.data.rows)}})
+   .catch(e=>{if(active){setError(apiError(e));setMarket(null);setRows([])}})
+   .finally(()=>{if(active)setLoading(false)});
+  return()=>{active=false};
+ },[marketSlug,showFullChart,reloadKey,mode]);
 
  const weeklyRows=useMemo(()=>{
   const grouped=new Map();
@@ -38,7 +62,35 @@ export default function MarketChartPage(){
   });
  },[rows]);
 
- return <div className="page-wrap"><div className="panel"><Link to="/">← Back</Link>{loading?<p className="loading-text">Loading chart...</p>:error?<p className="error-text">{error} <button className="secondary-btn" onClick={load}>Retry</button></p>:<><h1 style={{textAlign:'center',margin:'8px',color:'#087cff'}}>{market?.name?.toUpperCase()}</h1><p style={{textAlign:'center'}}>Jodi and Panel chart</p></>}
- </div><div className="panel"><b>Chart Filters</b><div style={{display:'flex',gap:6,flexWrap:'wrap',marginTop:8}}><button className={range==='all'?'primary-btn':'secondary-btn'} onClick={()=>setRange('all')}>All</button>{['7','30','90'].map(v=><button key={v} className={range===v?'primary-btn':'secondary-btn'} onClick={()=>setRange(v)}>Last {v} days</button>)}<form onSubmit={applyCustom} style={{display:'flex',gap:6,flexWrap:'wrap'}}><input className="input" type="date" aria-label="Start date" value={custom.start} onChange={e=>setCustom({...custom,start:e.target.value})}/><input className="input" type="date" aria-label="End date" value={custom.end} onChange={e=>setCustom({...custom,end:e.target.value})}/><button className="secondary-btn">Custom date range</button></form><button className={mode==='jodi'?'primary-btn':'secondary-btn'} onClick={()=>setMode('jodi')}>Jodi</button><button className={mode==='both'?'primary-btn':'secondary-btn'} onClick={()=>setMode('both')}>Panel</button></div></div>
- <div className="chart-table-wrap weekly-chart"><table className="chart-table"><thead><tr><th>Date range</th>{DAY_LABELS.map(day=><th key={day}>{day}</th>)}</tr></thead><tbody>{weeklyRows.map(row=><tr key={row.week}><td className="week-range">{row.week.split('\n').map((part,i)=><span key={i}>{part}</span>)}</td>{row.days.map((record,i)=>{if(mode==='jodi')return <td key={i} className="daily-result jodi-cell">{record?.jodi||'**'}</td>;const open=splitPanel(record?.openPanel||record?.openResult);const close=splitPanel(record?.closePanel||record?.closeResult);const jodi=record?.jodi||'**';return <td key={i} className="daily-result panel-cell"><div className="panel-three"><span>{open[0]}</span><span>{open[1]}</span><span>{open[2]}</span></div><strong className="panel-jodi">{jodi}</strong><div className="panel-three"><span>{close[0]}</span><span>{close[1]}</span><span>{close[2]}</span></div></td>})}</tr>)}</tbody></table>{!loading&&!error&&weeklyRows.length===0&&<p style={{padding:12}}>No chart data for this market and date range.</p>}</div></div>
+ return <main className="page-wrap market-chart-page">
+  <header className="market-chart-header">
+   <Link className="market-chart-back" to="/">← Back to markets</Link>
+   {loading?<p className="loading-text">Loading chart...</p>:error?<p className="error-text" role="alert">{error}</p>:<>
+    <h1>{market?.name} {mode==='jodi'?'Jodi':'Panel'} Chart</h1>
+    <div className="market-chart-description"><h2>{market?.name} {mode==='jodi'?'Jodi':'Panel'} Chart Record</h2><p>{mode==='jodi'?`View the available ${market?.name} Jodi results in a weekly chart.`:`View the available ${market?.name} market results in a weekly chart, with open panel, Jodi, and close panel records for each day.`}</p></div>
+    <div className="market-chart-result"><strong>{market?.name?.toUpperCase()}</strong><span>{formatResult(rows[0],mode)}</span></div>
+   </>}
+  </header>
+  <div className="market-chart-actions">
+   <button className="secondary-btn" type="button" onClick={()=>bottomRef.current?.scrollIntoView({behavior:'smooth',block:'end'})}>Go to Bottom</button>
+  <button className="primary-btn" type="button" disabled={loading||(showFullChart&&!error)} onClick={()=>{if(showFullChart)retryLoad();else{setError('');setLoading(true);setShowFullChart(true)}}}>{loading&&showFullChart?'Loading Full Chart...':'View Full Chart'}</button>
+  </div>
+  <p className="market-chart-range-note">{showFullChart?'Showing all available chart history.':'Showing chart history from the past two years.'}</p>
+  <div className="chart-table-wrap weekly-chart market-chart-table-wrap">
+  <table className={`chart-table market-record-table${mode==='jodi'?' jodi-only-chart':''}`}>
+   <colgroup><col className="market-date-column"/>{DAY_LABELS.flatMap(day=>Array.from({length:mode==='jodi'?1:3},(_,index)=><col key={`${day}-${index}`}/>))}</colgroup>
+   <thead><tr><th className="market-date-heading">Date</th>{DAY_LABELS.map(day=><th key={day} colSpan={mode==='jodi'?1:3}>{day}</th>)}</tr></thead>
+    <tbody>{weeklyRows.map(row=><tr key={row.week}>
+     <td className="week-range">{row.week.split('\n').map((part,index)=><span key={index}>{part}</span>)}</td>
+    {row.days.map((record,index)=>mode==='jodi'?<td key={index} className={`daily-result jodi-cell${record?.jodi?'':' unknown-result'}`}>{record?.jodi||'**'}</td>:(()=>{const open=splitPanel(record?.openPanel||record?.openResult);const close=splitPanel(record?.closePanel||record?.closeResult);return <Fragment key={index}>
+      <td className={`chart-panel-value${record?'':' unknown-result'}`}>{open.map((digit,digitIndex)=><span key={digitIndex}>{digit}</span>)}</td>
+      <td className={`daily-result jodi-cell${record?.jodi?'':' unknown-result'}`}>{record?.jodi||'**'}</td>
+      <td className={`chart-panel-value${record?'':' unknown-result'}`}>{close.map((digit,digitIndex)=><span key={digitIndex}>{digit}</span>)}</td>
+    </Fragment>})())}
+    </tr>)}</tbody>
+   </table>
+   {!loading&&!error&&weeklyRows.length===0&&<p className="market-chart-empty">No chart data is available for this market.</p>}
+  </div>
+  <div ref={bottomRef} className="market-chart-bottom" aria-hidden="true"/>
+ </main>
 }
