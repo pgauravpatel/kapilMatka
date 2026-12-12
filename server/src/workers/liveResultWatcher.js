@@ -3,10 +3,10 @@ import Market from '../models/Market.js';
 import MarketChartData from '../models/MarketChartData.js';
 import LiveResultSnapshot from '../models/LiveResultSnapshot.js';
 import { parseLiveResults } from '../integrations/dpboss/parseLiveResults.js';
+import { DPBOSS_SOURCE_URL } from '../integrations/dpboss/source.js';
 import { mergeCloseJodi, mergeOpenJodi } from '../integrations/dpboss/mergeJodi.js';
 import { logger } from '../utils/logger.js';
 
-const SOURCE_URL = 'https://dpbossresults.net/';
 let currentRefresh = null;
 
 function normalizeMarketKey(value) {
@@ -125,7 +125,7 @@ async function fetchAndSaveLiveResults(sourceUrl) {
   return { entries, fetchedAt, chartRecordsUpdated };
 }
 
-export async function refreshLiveResults(sourceUrl = SOURCE_URL) {
+export async function refreshLiveResults(sourceUrl = DPBOSS_SOURCE_URL) {
   if (currentRefresh) return currentRefresh;
   currentRefresh = fetchAndSaveLiveResults(sourceUrl);
   try {
@@ -135,7 +135,7 @@ export async function refreshLiveResults(sourceUrl = SOURCE_URL) {
   }
 }
 
-export function startLiveResultWatcher({ intervalMs = 60000, sourceUrl = SOURCE_URL } = {}) {
+export function startLiveResultWatcher({ intervalMs = 60000, sourceUrl = DPBOSS_SOURCE_URL } = {}) {
   let running = false;
   let stopped = false;
 

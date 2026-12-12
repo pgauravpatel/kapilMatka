@@ -98,6 +98,12 @@
   margin-bottom: 0;
 }
 
+.rich-text-editor__content ul,
+.rich-text-editor__content ol {
+  margin: 0 0 .65em;
+  padding-left: 24px;
+}
+
 .rich-text-editor__content p.is-empty:first-child::before {
   float: left;
   height: 0;

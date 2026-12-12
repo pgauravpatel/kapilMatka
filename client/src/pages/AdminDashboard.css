@@ -15,10 +15,93 @@
   display: block;
 }
 
+.free-game-form .free-game-rows-field {
+  grid-column: 1 / -1;
+}
+
+.free-game-rows-field textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+
+.free-game-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.notice-board-form .notice-board-content-field {
+  grid-column: 1 / -1;
+}
+
+.notice-board-content-field textarea {
+  min-height: 160px;
+  resize: vertical;
+}
+
 .admin-actions {
   min-width: 150px;
 }
 
 .admin-actions .input {
   margin: 2px 0;
+}
+
+.market-highlight-toggle {
+  position: relative;
+  display: inline-flex;
+  width: 42px;
+  height: 24px;
+  cursor: pointer;
+}
+
+.market-highlight-toggle input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.market-highlight-toggle span {
+  display: block;
+  width: 42px;
+  height: 24px;
+  border-radius: 12px;
+  background: #777;
+  transition: background-color .18s ease;
+}
+
+.market-highlight-toggle span::after {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  content: '';
+  transition: transform .18s ease;
+}
+
+.market-highlight-toggle input:checked + span {
+  background: #e6c900;
+}
+
+.market-highlight-toggle input:checked + span::after {
+  transform: translateX(18px);
+}
+
+.market-highlight-toggle input:focus-visible + span {
+  outline: 2px solid #111;
+  outline-offset: 2px;
+}
+
+.market-highlight-form h3 {
+  margin: 0 0 8px;
+}
+
+.market-highlight-form-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
 }

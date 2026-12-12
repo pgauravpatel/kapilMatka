@@ -9,6 +9,7 @@ const entrySchema = new mongoose.Schema({
 const schema = new mongoose.Schema({
   key: { type: String, required: true, unique: true, default: 'dpboss-live' },
   entries: { type: [entrySchema], default: [] },
+  goldenAnkOverride: { type: String, default: null, trim: true },
   sourceUrl: { type: String, required: true },
   fetchedAt: { type: Date, required: true },
 }, { timestamps: true, versionKey: false, collection: 'LiveResultSnapshots' });

@@ -8,9 +8,12 @@
   },
   "scripts": {
     "dev": "node node_modules/nodemon/bin/nodemon.js src/server.js",
-    "seed": "node scripts/fetchMarketChart.js",
+    "seed": "npm run seed:market-charts && npm run seed:weekly-charts",
+    "seed:market-charts": "node scripts/fetchMarketChart.js",
+    "seed:weekly-charts": "node scripts/seedWeeklyCharts.js",
     "build": "echo Build completed",
     "start": "node src/server.js",
+    "seed:free-game-sections": "node scripts/seedFreeGameSections.js",
     "test": "node node_modules/vitest/vitest.mjs run",
     "test:watch": "node node_modules/vitest/vitest.mjs",
     "lint": "node node_modules/eslint/bin/eslint.js src tests",

@@ -20,11 +20,16 @@ Set `LIVE_RESULT_POLL_INTERVAL_MS` in the server `.env` file to configure the fe
 ## Scripts
 
 - `npm run build` — sync market charts; deployment builds must provide `MONGODB_URI`
+- `npm run seed` — sync market/chart history, then fetch the current DPBoss weekly charts
+- `npm run seed:weekly-charts` — fetch the current DPBoss weekly charts without running the full market/chart history sync
 - `npm run dev` — development server with Nodemon
 - `npm start` — production-style server
 - `npm test` — Vitest and Supertest tests
 - `npm run test:watch` — watch tests
 - `npm run lint` — ESLint
+- `npm run seed` — run the existing market/chart history sync, then fetch the current weekly DPBoss charts
+- `npm run seed:weekly-charts` — fetch only the current weekly DPBoss charts for initial verification
+- `npm run seed:free-game-sections` — import the existing hardcoded Free Open Close cards once; skips seeding if any cards already exist
 
 Configure deployments to run `npm run build` from the `server` directory before
 starting the server. This runs `scripts/fetchMarketChart.js` on each deployment

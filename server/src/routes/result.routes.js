@@ -17,9 +17,29 @@ router.get('/live',authenticateOptional,async(req,res,next)=>{
     let refreshError=null;
     try{await refreshLiveResults()}catch(error){refreshError=error;logger.warn('Live result request refresh failed',{message:error.message})}
     const snapshot=await LiveResultSnapshot.findOne({key:'dpboss-live'}).lean();
-    const entries=snapshot?.entries||[];
+    const entries=(snapshot?.entries||[]).map(entry=>({...entry}));
+    if(snapshot?.goldenAnkOverride){
+      const goldenAnk=entries.find(entry=>entry.key==='golden-ank');
+      if(goldenAnk)goldenAnk.result=snapshot.goldenAnkOverride;
+      else entries.push({name:'Golden Ank',key:'golden-ank',result:snapshot.goldenAnkOverride});
+    }
     res.json({success:true,data:{entries,fetchedAt:snapshot?.fetchedAt||null,sourceUrl:snapshot?.sourceUrl||null,pollIntervalMs:req.app.locals.env?.LIVE_RESULT_POLL_INTERVAL_MS||60000,stale:!!refreshError,refreshError:refreshError?.message||null}});
   }catch(error){next(error)}
+});
+
+router.patch('/live/golden-ank',authenticate,authorizeRole('admin','superadmin'),async(req,res,next)=>{
+  try{
+    const result=String(req.body?.result||'').trim();
+    if(!/^\d-\d-\d-\d$/.test(result)){
+      return res.status(400).json({success:false,message:'Golden Ank must use the format 2-7-0-5'});
+    }
+    await LiveResultSnapshot.findOneAndUpdate(
+      {key:'dpboss-live'},
+      {$set:{goldenAnkOverride:result},$setOnInsert:{key:'dpboss-live',entries:[],sourceUrl:'admin',fetchedAt:new Date()}},
+      {upsert:true,new:true,runValidators:true,setDefaultsOnInsert:true},
+    );
+    return res.json({success:true,data:{goldenAnk:result}});
+  }catch(error){return next(error)}
 });
 
 router.post('/sync',authenticate,authorizeRole('admin','superadmin'),async(req,res,next)=>{

@@ -7,6 +7,7 @@ import Market from "../models/Market.js";
 import MarketChartData from "../models/MarketChartData.js";
 import User from "../models/User.js";
 import AuditLog from "../models/AuditLog.js";
+import { sanitizeMarketHighlightContent } from "../utils/marketHighlightContent.js";
 const router = Router();
 const adminOnly = authorizeRole("admin", "superadmin");
 
@@ -100,6 +101,8 @@ router.get("/", authenticateOptional, async (req, res, next) => {
           openTime: m.openTime,
           closeTime: m.closeTime,
           isActive: m.isActive,
+          isHighlighted: m.isHighlighted || false,
+          highlightDetails: sanitizeMarketHighlightContent(m.highlightDetails).html,
           result: latest.get(m._id.toString()) || null
         }))
       }
@@ -131,6 +134,7 @@ router.get("/manage", authenticate, adminOnly, async (_req, res, next) => {
       data: {
         markets: markets.map(market => ({
           ...market,
+          highlightDetails: sanitizeMarketHighlightContent(market.highlightDetails).html,
           owner: ownersById.get(market.ownerUserId?.toString()) || null,
         })),
       },
@@ -223,7 +227,7 @@ router.patch("/:id", authenticate, adminOnly, async (req, res, next) => {
   try {
     const body = req.body || {};
     if (!mongoose.isValidObjectId(req.params.id)) throw fail(400, "INVALID_OBJECT_ID", "Invalid market ID");
-    const allowed = ["name", "openTime", "closeTime", "displayOrder", "isActive"];
+    const allowed = ["name", "openTime", "closeTime", "displayOrder", "isActive", "isHighlighted", "highlightDetails"];
     if (Object.keys(body).some(key => !allowed.includes(key))) throw fail(400, "VALIDATION_ERROR", "Unsupported market field");
     const market = await Market.findById(req.params.id);
     if (!market) throw fail(404, "MARKET_NOT_FOUND", "Market not found");
@@ -248,6 +252,18 @@ router.patch("/:id", authenticate, adminOnly, async (req, res, next) => {
           { $set: { status: market.isActive ? "active" : "disabled" } },
         );
       }
+    }
+    if (body.isHighlighted !== undefined) {
+      if (typeof body.isHighlighted !== "boolean") throw fail(400, "VALIDATION_ERROR", "isHighlighted must be a boolean");
+      market.isHighlighted = body.isHighlighted;
+    }
+    if (body.highlightDetails !== undefined) {
+      if (typeof body.highlightDetails !== "string" || body.highlightDetails.length > 5000) {
+        throw fail(400, "VALIDATION_ERROR", "Market details must be text under 5,000 characters");
+      }
+      const sanitized = sanitizeMarketHighlightContent(body.highlightDetails);
+      if (sanitized.characterCount > 2000) throw fail(400, "VALIDATION_ERROR", "Market details cannot exceed 2,000 characters");
+      market.highlightDetails = sanitized.html;
     }
     await market.save();
     res.json({ success: true, message: "Market updated", data: { market } });

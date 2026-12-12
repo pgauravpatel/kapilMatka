@@ -8,10 +8,10 @@ import './RichTextEditor.css';
 
 const emojis = ['😀', '🙂', '😂', '😍', '🙏', '👍', '🎉', '🔥', '❤️', '🤔', '👏', '✨'];
 
-const editorExtensions = [
-  StarterKit.configure({
+function createEditorExtensions(allowLists) {
+  return [
+    StarterKit.configure({
     blockquote: false,
-    bulletList: false,
     code: false,
     codeBlock: false,
     dropcursor: false,
@@ -19,26 +19,28 @@ const editorExtensions = [
     heading: false,
     horizontalRule: false,
     link: false,
-    listItem: false,
-    listKeymap: false,
-    orderedList: false,
     strike: false,
     trailingNode: false,
-    underline: false
-  }),
-  Underline,
-  CharacterCount.configure({ limit: 2000, textCounter: (text) => Array.from(text).length }),
-  Placeholder.configure({ placeholder: 'Share your thoughts with the community...' })
-];
+    underline: false,
+    ...(!allowLists && { bulletList: false, listItem: false, listKeymap: false, orderedList: false }),
+    }),
+    Underline,
+    CharacterCount.configure({ limit: 2000, textCounter: (text) => Array.from(text).length }),
+    Placeholder.configure({ placeholder: allowLists ? 'Add market details, bullets, and icons...' : 'Share your thoughts with the community...' })
+  ];
+}
 
-export default function RichTextEditor({ content, onChange, invalid = false }) {
+const editorExtensions = createEditorExtensions(false);
+const marketEditorExtensions = createEditorExtensions(true);
+
+export default function RichTextEditor({ content, onChange, invalid = false, allowLists = false }) {
   const [emojiPickerOpen, setEmojiPickerOpen] = useState(false);
   const editor = useEditor({
-    extensions: editorExtensions,
+    extensions: allowLists ? marketEditorExtensions : editorExtensions,
     content,
     editorProps: {
       attributes: {
-        'aria-label': 'Post content',
+        'aria-label': allowLists ? 'Market highlight details' : 'Post content',
         class: 'rich-text-editor__content'
       }
     },
@@ -69,6 +71,10 @@ export default function RichTextEditor({ content, onChange, invalid = false }) {
         {toolbarButton('Bold', editor.isActive('bold'), () => editor.chain().focus().toggleBold().run(), <b>B</b>)}
         {toolbarButton('Italic', editor.isActive('italic'), () => editor.chain().focus().toggleItalic().run(), <i>I</i>)}
         {toolbarButton('Underline', editor.isActive('underline'), () => editor.chain().focus().toggleUnderline().run(), <u>U</u>)}
+        {allowLists && <>
+          {toolbarButton('Bulleted list', editor.isActive('bulletList'), () => editor.chain().focus().toggleBulletList().run(), '•')}
+          {toolbarButton('Numbered list', editor.isActive('orderedList'), () => editor.chain().focus().toggleOrderedList().run(), '1.')}
+        </>}
         <div className="rich-text-editor__emoji-wrap">
           {toolbarButton('Insert emoji', emojiPickerOpen, () => setEmojiPickerOpen(!emojiPickerOpen), '☺')}
           {emojiPickerOpen && (

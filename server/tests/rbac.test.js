@@ -163,6 +163,59 @@ describe('RBAC authorization', () => {
     expect(response.body.data.entries).toEqual(entries);
   });
 
+  it('uses the saved admin Golden Ank in public live results', async () => {
+    const entries = [
+      { key: 'golden-ank', name: 'Golden Ank', result: '1-2-3-4' },
+      { key: 'final-ank', name: 'Final Ank', result: '5-6-7-8' },
+    ];
+    vi.spyOn(LiveResultSnapshot, 'findOne').mockReturnValue({
+      lean: vi.fn().mockResolvedValue({ entries, goldenAnkOverride: '2-7-0-5', fetchedAt: new Date(), sourceUrl: 'https://source.example' }),
+    });
+
+    const response = await request(app).get('/api/results/live');
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.entries).toEqual([
+      { key: 'golden-ank', name: 'Golden Ank', result: '2-7-0-5' },
+      { key: 'final-ank', name: 'Final Ank', result: '5-6-7-8' },
+    ]);
+  });
+
+  it('allows admins to set Golden Ank and denies other roles', async () => {
+    const update = vi.spyOn(LiveResultSnapshot, 'findOneAndUpdate').mockResolvedValue({});
+    const adminToken = tokenFor('admin');
+    const saved = await request(app)
+      .patch('/api/results/live/golden-ank')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ result: '2-7-0-5' });
+
+    expect(saved.status).toBe(200);
+    expect(saved.body.data.goldenAnk).toBe('2-7-0-5');
+    expect(update).toHaveBeenCalledWith(
+      { key: 'dpboss-live' },
+      expect.objectContaining({ $set: { goldenAnkOverride: '2-7-0-5' } }),
+      expect.objectContaining({ upsert: true }),
+    );
+
+    const ownerToken = tokenFor('marketOwner');
+    const denied = await request(app)
+      .patch('/api/results/live/golden-ank')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({ result: '2-7-0-5' });
+
+    expect(denied.status).toBe(403);
+  });
+
+  it('rejects Golden Ank values outside the four-digit format', async () => {
+    const token = tokenFor('admin');
+    const response = await request(app)
+      .patch('/api/results/live/golden-ank')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ result: '2705' });
+
+    expect(response.status).toBe(400);
+  });
+
   it('creates an Admin account for a Superadmin', async () => {
     const token = tokenFor('superadmin');
     const account = {

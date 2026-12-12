@@ -15,6 +15,8 @@ const schema = new mongoose.Schema(
     timezone: { type: String, default: "Asia/Kolkata" },
     isActive: { type: Boolean, default: true, index: true },
     displayOrder: { type: Number, default: 0 },
+    isHighlighted: { type: Boolean, default: false },
+    highlightDetails: { type: String, default: "", maxlength: 5000 },
     ownerUserId: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
   },
   { timestamps: true, versionKey: false },

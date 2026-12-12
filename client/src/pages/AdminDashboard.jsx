@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Fragment, lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import api, { apiError } from '../services/api';
 import { useAuth } from '../app/providers/AuthProvider';
 import { Link } from 'react-router-dom';
 import './AdminDashboard.css';
 
+const RichTextEditor = lazy(() => import('../components/common/RichTextEditor'));
 const blankAdmin = { username: '', email: '', mobile: '', password: '' };
+const blankFreeGame = { date: '', title: '', notice: '', label: 'OPEN TO CLOSE', rowsText: '' };
 const blankMarket = {
   name: '', slug: '', openTime: '', closeTime: '',
   owner: { username: '', email: '', mobile: '', password: '' },
@@ -24,6 +26,18 @@ export default function AdminDashboard() {
   const [marketForm, setMarketForm] = useState(blankMarket);
   const [socialContacts, setSocialContacts] = useState({ whatsappNumber: '', telegramChannelUrl: '' });
   const [savingSocialContacts, setSavingSocialContacts] = useState(false);
+  const [goldenAnk, setGoldenAnk] = useState('');
+  const [savingGoldenAnk, setSavingGoldenAnk] = useState(false);
+  const [noticeBoard, setNoticeBoard] = useState({ content: '', footerText: '', phoneNumber: '' });
+  const [savingNoticeBoard, setSavingNoticeBoard] = useState(false);
+  const [freeGameSections, setFreeGameSections] = useState([]);
+  const [freeGameForm, setFreeGameForm] = useState(blankFreeGame);
+  const [editingFreeGame, setEditingFreeGame] = useState(null);
+  const [savingFreeGame, setSavingFreeGame] = useState(false);
+  const [editingMarketHighlight, setEditingMarketHighlight] = useState(null);
+  const [marketHighlightContent, setMarketHighlightContent] = useState('');
+  const [savingMarketHighlight, setSavingMarketHighlight] = useState(false);
+  const [savingHighlightToggle, setSavingHighlightToggle] = useState(null);
   const [search, setSearch] = useState('');
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
@@ -35,9 +49,12 @@ export default function AdminDashboard() {
       const requests = [
         api.get('/admin/users', { params: { search, limit: 100, page: userPage } }),
         api.get('/markets/manage'),
+        api.get('/results/live'),
+        api.get('/free-games/manage'),
+        api.get('/notice-board'),
       ];
       if (isSuperadmin) requests.push(api.get('/admin/admins'), api.get('/social-contacts'));
-      const [usersResult, marketsResult, adminsResult, socialContactsResult] = await Promise.allSettled(requests);
+      const [usersResult, marketsResult, liveResultsResult, freeGamesResult, noticeBoardResult, adminsResult, socialContactsResult] = await Promise.allSettled(requests);
       const errors = [];
       if (usersResult.status === 'fulfilled') {
         setUsers(usersResult.value.data.data.users || []);
@@ -46,6 +63,16 @@ export default function AdminDashboard() {
       if (marketsResult.status === 'fulfilled') {
         setMarkets(marketsResult.value.data.data.markets || []);
       } else errors.push(apiError(marketsResult.reason));
+      if (liveResultsResult.status === 'fulfilled') {
+        const currentGoldenAnk = liveResultsResult.value.data.data.entries?.find(entry => entry.key === 'golden-ank');
+        setGoldenAnk(currentGoldenAnk?.result || '');
+      }
+      if (freeGamesResult.status === 'fulfilled') {
+        setFreeGameSections(freeGamesResult.value.data.data.sections || []);
+      } else errors.push(apiError(freeGamesResult.reason));
+      if (noticeBoardResult.status === 'fulfilled') {
+        setNoticeBoard(noticeBoardResult.value.data.data.noticeBoard);
+      } else errors.push(apiError(noticeBoardResult.reason));
       if (adminsResult?.status === 'fulfilled') {
         setAdmins(adminsResult.value.data.data.users || []);
       } else if (adminsResult?.status === 'rejected') errors.push(apiError(adminsResult.reason));
@@ -179,6 +206,44 @@ export default function AdminDashboard() {
     }
   };
 
+  const toggleMarketHighlight = async (market, isHighlighted) => {
+    setError('');
+    setSavingHighlightToggle(market._id);
+    try {
+      const result = await api.patch(`/markets/${market._id}`, { isHighlighted });
+      const updatedMarket = result.data.data.market;
+      setMarkets(current => current.map(item => item._id === market._id ? { ...item, isHighlighted: updatedMarket.isHighlighted } : item));
+      setMessage(`${market.name} row ${isHighlighted ? 'highlighted' : 'highlight removed'}.`);
+    } catch (requestError) {
+      setError(apiError(requestError));
+    } finally {
+      setSavingHighlightToggle(null);
+    }
+  };
+
+  const editMarketHighlight = (market) => {
+    setEditingMarketHighlight(market._id);
+    setMarketHighlightContent(market.highlightDetails || '');
+  };
+
+  const saveMarketHighlight = async (event, market) => {
+    event.preventDefault();
+    setError('');
+    setMessage('');
+    setSavingMarketHighlight(true);
+    try {
+      const result = await api.patch(`/markets/${market._id}`, { highlightDetails: marketHighlightContent });
+      const updatedMarket = result.data.data.market;
+      setMarkets(current => current.map(item => item._id === market._id ? { ...item, highlightDetails: updatedMarket.highlightDetails } : item));
+      setEditingMarketHighlight(null);
+      setMessage(`${market.name} details saved.`);
+    } catch (requestError) {
+      setError(apiError(requestError));
+    } finally {
+      setSavingMarketHighlight(false);
+    }
+  };
+
   const saveSocialContacts = async (event) => {
     event.preventDefault();
     setError('');
@@ -195,6 +260,101 @@ export default function AdminDashboard() {
     }
   };
 
+  const saveGoldenAnk = async (event) => {
+    event.preventDefault();
+    setError('');
+    setMessage('');
+    setSavingGoldenAnk(true);
+    try {
+      const result = await api.patch('/results/live/golden-ank', { result: goldenAnk });
+      setGoldenAnk(result.data.data.goldenAnk);
+      setMessage('Golden Ank updated.');
+    } catch (requestError) {
+      setError(apiError(requestError));
+    } finally {
+      setSavingGoldenAnk(false);
+    }
+  };
+
+  const saveNoticeBoard = async (event) => {
+    event.preventDefault();
+    setError('');
+    setMessage('');
+    setSavingNoticeBoard(true);
+    try {
+      const result = await api.put('/notice-board', noticeBoard);
+      setNoticeBoard(result.data.data.noticeBoard);
+      setMessage('Notice Board updated.');
+    } catch (requestError) {
+      setError(apiError(requestError));
+    } finally {
+      setSavingNoticeBoard(false);
+    }
+  };
+
+  const saveFreeGame = async (event) => {
+    event.preventDefault();
+    setError('');
+    setMessage('');
+    setSavingFreeGame(true);
+    const rows = freeGameForm.rowsText
+      .split(/\r?\n/)
+      .map(row => row.trim())
+      .filter(Boolean)
+      .map(row => row.split(/[\s,]+/).filter(Boolean));
+    const payload = {
+      date: freeGameForm.date,
+      title: freeGameForm.title,
+      notice: freeGameForm.notice,
+      label: freeGameForm.label,
+      rows,
+    };
+    try {
+      if (editingFreeGame) {
+        await api.patch(`/free-games/${editingFreeGame}`, payload);
+        setMessage('Game section updated.');
+      } else {
+        await api.post('/free-games', payload);
+        setMessage('Game section added.');
+      }
+      setFreeGameForm(blankFreeGame);
+      setEditingFreeGame(null);
+      await load();
+    } catch (requestError) {
+      setError(apiError(requestError));
+    } finally {
+      setSavingFreeGame(false);
+    }
+  };
+
+  const editFreeGame = (section) => {
+    setEditingFreeGame(section._id);
+    setFreeGameForm({
+      date: section.date,
+      title: section.title,
+      notice: section.notice || '',
+      label: section.label || 'OPEN TO CLOSE',
+      rowsText: (section.rows || []).map(row => row.join(' ')).join('\n'),
+    });
+  };
+
+  const deleteFreeGame = async (section) => {
+    if (!window.confirm(`Delete the ${section.title} game section?`)) return;
+    setError('');
+    setMessage('');
+    try {
+      await api.delete(`/free-games/${section._id}`);
+      if (editingFreeGame === section._id) {
+        setEditingFreeGame(null);
+        setFreeGameForm(blankFreeGame);
+      }
+      setMessage('Game section deleted.');
+      await load();
+    } catch (requestError) {
+      setError(apiError(requestError));
+    }
+  };
+
   const setOwnerField = (field, value) => {
     setMarketForm(current => ({ ...current, owner: { ...current.owner, [field]: value } }));
   };
@@ -205,6 +365,67 @@ export default function AdminDashboard() {
       {isSuperadmin && <p><Link className="secondary-btn" to="/admin/email-configuration">Email Configuration</Link></p>}
       {error && <div className="panel error-text" role="alert">{error}</div>}
       {message && <div className="panel" role="status">{message}</div>}
+
+      <section className="panel">
+        <h2>Notice Board</h2>
+        <form onSubmit={saveNoticeBoard} className="admin-form notice-board-form">
+          <label className="notice-board-content-field">Notice text
+            <textarea className="input" value={noticeBoard.content} onChange={event => setNoticeBoard({ ...noticeBoard, content: event.target.value })} rows={8} maxLength={4000} required />
+          </label>
+          <label>Text below Call Now
+            <input className="input" value={noticeBoard.footerText} onChange={event => setNoticeBoard({ ...noticeBoard, footerText: event.target.value })} maxLength={200} />
+          </label>
+          <label>Call Now phone / WhatsApp number
+            <input className="input" type="tel" inputMode="tel" autoComplete="tel" placeholder="+919876543210" value={noticeBoard.phoneNumber} onChange={event => setNoticeBoard({ ...noticeBoard, phoneNumber: event.target.value })} minLength={7} maxLength={20} required />
+          </label>
+          <button className="primary-btn" type="submit" disabled={savingNoticeBoard}>{savingNoticeBoard ? 'Saving...' : 'Save Notice Board'}</button>
+        </form>
+      </section>
+
+      <section className="panel">
+        <h2>Golden Ank</h2>
+        <form onSubmit={saveGoldenAnk} className="admin-form">
+          <label>Golden Ank result
+            <input className="input" aria-label="Golden Ank result" inputMode="numeric" autoComplete="off" placeholder="2-7-0-5" value={goldenAnk} onChange={event => setGoldenAnk(event.target.value)} pattern="[0-9]-[0-9]-[0-9]-[0-9]" title="Enter four digits separated by hyphens, for example 2-7-0-5" required />
+          </label>
+          <button className="primary-btn" type="submit" disabled={savingGoldenAnk}>{savingGoldenAnk ? 'Saving...' : 'Save Golden Ank'}</button>
+        </form>
+      </section>
+
+      <section className="panel">
+        <h2>Free Open Close Game Zone</h2>
+        <form onSubmit={saveFreeGame} className="admin-form free-game-form">
+          <label>Date
+            <input className="input" type="date" value={freeGameForm.date} onChange={event => setFreeGameForm({ ...freeGameForm, date: event.target.value })} required />
+          </label>
+          <label>Game title
+            <input className="input" value={freeGameForm.title} onChange={event => setFreeGameForm({ ...freeGameForm, title: event.target.value })} maxLength={80} required />
+          </label>
+          <label>Result label
+            <input className="input" value={freeGameForm.label} onChange={event => setFreeGameForm({ ...freeGameForm, label: event.target.value })} maxLength={80} required />
+          </label>
+          <label>Announcement (optional)
+            <input className="input" placeholder="Free game 1 baje aayega" value={freeGameForm.notice} onChange={event => setFreeGameForm({ ...freeGameForm, notice: event.target.value })} maxLength={160} />
+          </label>
+          <label className="free-game-rows-field">Number rows, one row per line
+            <textarea className="input" placeholder={'0 5\n03 08 53 58\n488 456'} value={freeGameForm.rowsText} onChange={event => setFreeGameForm({ ...freeGameForm, rowsText: event.target.value })} rows={4} />
+          </label>
+          <div className="free-game-form-actions">
+            <button className="primary-btn" type="submit" disabled={savingFreeGame}>{savingFreeGame ? 'Saving...' : editingFreeGame ? 'Save Changes' : 'Add Game Section'}</button>
+            {editingFreeGame && <button className="secondary-btn" type="button" onClick={() => { setEditingFreeGame(null); setFreeGameForm(blankFreeGame); }}>Cancel</button>}
+          </div>
+        </form>
+        <div className="chart-table-wrap">
+          <table className="chart-table">
+            <thead><tr><th>Date</th><th>Title</th><th>Rows</th><th>Actions</th></tr></thead>
+            <tbody>{freeGameSections.map(section => <tr key={section._id}>
+              <td>{section.date}</td><td>{section.title}</td><td>{section.rows?.length || 0}</td>
+              <td><div className="admin-actions"><button className="secondary-btn" type="button" onClick={() => editFreeGame(section)}>Edit</button>{' '}<button className="secondary-btn" type="button" onClick={() => deleteFreeGame(section)}>Delete</button></div></td>
+            </tr>)}</tbody>
+          </table>
+        </div>
+        {freeGameSections.length === 0 && <p>No game sections have been added.</p>}
+      </section>
 
       {isSuperadmin && <section className="panel">
         <h2>Social Contact Settings</h2>
@@ -302,13 +523,32 @@ export default function AdminDashboard() {
         <h2>Markets</h2>
         <div className="chart-table-wrap">
           <table className="chart-table">
-            <thead><tr><th>Market</th><th>Slug</th><th>Market Owner</th><th>Status</th><th>Action</th></tr></thead>
-            <tbody>{markets.map(market => <tr key={market._id}>
-              <td>{market.name}</td><td>{market.slug}</td><td>{market.owner?.username || 'Unassigned'}</td><td>{market.isActive ? 'Active' : 'Inactive'}</td>
-              <td>{market.isActive
-                ? <button className="secondary-btn" onClick={() => deactivateMarket(market)}>Deactivate</button>
-                : <button className="secondary-btn" onClick={() => setMarketActive(market, true)}>Activate</button>}</td>
-            </tr>)}</tbody>
+            <thead><tr><th>Market</th><th>Slug</th><th>Market Owner</th><th>Status</th><th>Highlight</th><th>Extra Details</th><th>Action</th></tr></thead>
+            <tbody>{markets.map(market => <Fragment key={market._id}>
+              <tr>
+                <td>{market.name}</td><td>{market.slug}</td><td>{market.owner?.username || 'Unassigned'}</td><td>{market.isActive ? 'Active' : 'Inactive'}</td>
+                <td><label className="market-highlight-toggle" aria-label={`Highlight ${market.name} result row`}>
+                  <input type="checkbox" checked={!!market.isHighlighted} disabled={savingHighlightToggle === market._id} onChange={event => toggleMarketHighlight(market, event.target.checked)} />
+                  <span aria-hidden="true" />
+                </label></td>
+                <td><button className="secondary-btn" type="button" onClick={() => editMarketHighlight(market)}>{market.highlightDetails ? 'Edit Details' : 'Add Details'}</button></td>
+                <td>{market.isActive
+                  ? <button className="secondary-btn" onClick={() => deactivateMarket(market)}>Deactivate</button>
+                  : <button className="secondary-btn" onClick={() => setMarketActive(market, true)}>Activate</button>}</td>
+              </tr>
+              {editingMarketHighlight === market._id && <tr><td colSpan={7}>
+                <form className="market-highlight-form" onSubmit={event => saveMarketHighlight(event, market)}>
+                  <h3>{market.name} extra details</h3>
+                  <Suspense fallback={<div className="rich-text-editor-loading">Loading editor...</div>}>
+                    <RichTextEditor key={market._id} content={marketHighlightContent} onChange={html => setMarketHighlightContent(html)} allowLists />
+                  </Suspense>
+                  <div className="market-highlight-form-actions">
+                    <button className="primary-btn" type="submit" disabled={savingMarketHighlight}>{savingMarketHighlight ? 'Saving...' : 'Save Details'}</button>
+                    <button className="secondary-btn" type="button" onClick={() => setEditingMarketHighlight(null)}>Cancel</button>
+                  </div>
+                </form>
+              </td></tr>}
+            </Fragment>)}</tbody>
           </table>
         </div>
       </section>
