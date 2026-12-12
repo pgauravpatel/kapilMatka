@@ -705,7 +705,7 @@ export default function HomePage() {
           </svg>
         </a>
       </div>
-      {/* <footer className="footer-main"><div className="footer-links"><Link to="/">TRICK</Link> <Link to="/markets/kalyan/chart">MATKA CHART</Link> <Link to="/">SITEMAP</Link></div><div><Link to="/">ABOUT US</Link> &nbsp; <Link to="/">TERMS &amp; CONDITIONS</Link> &nbsp; <Link to="/">PRIVACY POLICY</Link> &nbsp; <Link to="/account">CONTACT</Link></div><div className="footer-card"><b>Kapil-Matka.Net</b><span>ALL RIGHTS RESERVED (2026)</span><strong>SITE OWNER<br/>VIJAY SIR</strong></div></footer> */}
+      {/* <footer className="footer-main"><div className="footer-links"><Link to="/">TRICK</Link> <Link to="/markets/kalyan/chart">MATKA CHART</Link> <Link to="/">SITEMAP</Link></div><div><Link to="/">ABOUT US</Link> &nbsp; <Link to="/">TERMS &amp; CONDITIONS</Link> &nbsp; <Link to="/">PRIVACY POLICY</Link> &nbsp; <Link to="/account">CONTACT</Link></div><div className="footer-card"><b>Kapil-Matka.Net</b><span>ALL RIGHTS RESERVED (2026)</span><strong>SITE OWNER<br/>Kapil Sir</strong></div></footer> */}
     </div>
   );
 }

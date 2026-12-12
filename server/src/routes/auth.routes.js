@@ -11,9 +11,11 @@ import {
   resendPasswordResetCode,
   resendRegistrationCode,
   setNewPassword,
+  updateAvatar,
   verifyPasswordResetCode,
   verifyRegistrationCode,
 } from '../controllers/auth.controller.js';
+import { avatarSchema } from '../validators/avatar.validators.js';
 
 const router = Router();
 const requestSchema = body => z.object({
@@ -58,6 +60,7 @@ router.post('/password/forgot/verify', validateRequest(otpBodySchema), verifyPas
 router.post('/password/forgot/resend', validateRequest(emailBodySchema), resendPasswordResetCode);
 router.post('/password/reset', validateRequest(resetPasswordSchema), setNewPassword);
 router.get('/me', authenticate, me);
+router.patch('/me/avatar', authenticate, validateRequest(avatarSchema), updateAvatar);
 router.post('/logout', logout);
 
 export default router;

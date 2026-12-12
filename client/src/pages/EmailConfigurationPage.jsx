@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api, { apiError } from '../services/api';
+import AdminDashboardTabs from '../components/admin/AdminDashboardTabs';
 import './EmailConfigurationPage.css';
 
 const defaultConfiguration = {
@@ -135,6 +136,7 @@ export default function EmailConfigurationPage() {
 
   return (
     <main className="page-wrap email-configuration-page">
+      <AdminDashboardTabs isSuperadmin activeTab="email" />
       <div className="email-configuration-heading">
         <div>
           <h1>Email Configuration</h1>

@@ -6,6 +6,53 @@
   margin: 12px 0;
 }
 
+.admin-dashboard-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0;
+  border-bottom: 1px solid #bbb;
+}
+
+.admin-dashboard-tabs a {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 12px;
+  border: 1px solid #aaa;
+  border-bottom: 0;
+  background: #f5f5f5;
+  color: #222;
+  font-weight: 700;
+  text-align: center;
+}
+
+.admin-dashboard-tabs a.is-active {
+  border-color: #060;
+  background: #060;
+  color: #fff;
+}
+
+.admin-tab-content {
+  min-width: 0;
+}
+
+@media (max-width: 640px) {
+  .admin-dashboard-tabs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+    gap: 4px;
+    border-bottom: 0;
+  }
+
+  .admin-dashboard-tabs a {
+    border: 1px solid #aaa;
+    padding: 6px;
+    font-size: 12px;
+  }
+}
+
 .admin-form h3 {
   grid-column: 1 / -1;
   margin: 8px 0 0;

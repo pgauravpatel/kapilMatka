@@ -1,0 +1,32 @@
+.user-avatar {
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+  overflow: hidden;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #dcefe1;
+  color: #075b29;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.user-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.user-avatar--small {
+  width: 28px;
+  height: 28px;
+  font-size: 10px;
+}
+
+.user-avatar--large {
+  width: 92px;
+  height: 92px;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 2px #dce8df;
+  font-size: 28px;
+}

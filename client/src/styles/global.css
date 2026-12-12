@@ -60,6 +60,8 @@ a {
   text-transform: uppercase;
 }
 .nav-band {
+  position: relative;
+  z-index: 20;
   min-height: 34px;
   background: var(--dark-green);
   border-top: 2px solid #11a54b;
@@ -70,11 +72,7 @@ a {
   gap: 6px;
   padding: 4px;
   flex-wrap: nowrap;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.nav-band::-webkit-scrollbar {
-  display: none;
+  overflow: visible;
 }
 .nav-band a {
   flex: 0 0 auto;
@@ -488,15 +486,52 @@ a {
 }
 @media (max-width: 640px) {
   .nav-band {
+    position: relative;
+    display: grid;
+    min-height: 38px;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: stretch;
+    justify-content: stretch;
+    gap: 4px;
+    overflow: visible;
+    padding: 4px;
+  }
+  .nav-band.is-authenticated {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .nav-band > a,
+  .nav-auth-actions a,
+  .nav-auth-actions button,
+  .profile-menu-trigger {
+    display: flex;
+    min-width: 0;
     min-height: 34px;
-    flex-wrap: nowrap;
-    justify-content: flex-start;
-    overflow-x: auto;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 2px;
+    font-size: 9px;
+    line-height: 1.15;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .nav-auth-actions {
+    display: contents;
+  }
+  .profile-menu {
+    display: block;
+    min-width: 0;
+  }
+  .profile-menu-trigger {
+    width: 100%;
     gap: 2px;
   }
-  .nav-band a {
-    padding: 4px 3px;
-    font-size: 10px;
+  .nav-band .profile-menu-dropdown {
+    top: calc(100% + 4px);
+    right: 4px;
+    left: auto;
+    width: max-content;
+    max-width: min(240px, calc(100vw - 16px));
   }
   .market-name-controls {
     gap: 6px;
@@ -516,16 +551,6 @@ a {
   }
   .forum-card {
     overflow-wrap: anywhere;
-  }
-  .nav-auth-actions {
-    width: auto;
-    flex: 0 0 auto;
-    gap: 3px;
-  }
-  .nav-auth-actions a,
-  .nav-auth-actions button {
-    padding: 4px 3px;
-    font-size: 10px;
   }
 }
 .weekly-chart {

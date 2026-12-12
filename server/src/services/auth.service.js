@@ -17,6 +17,7 @@ function publicUser(user) {
     marketId: user.marketId?.toString() || null,
     status: user.status,
     pointsBalance: user.pointsBalance,
+    avatar: user.avatar || '',
   };
 }
 

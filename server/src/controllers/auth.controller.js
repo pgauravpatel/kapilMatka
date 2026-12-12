@@ -134,6 +134,12 @@ export async function me(req, res) {
   res.status(200).json({ success: true, data: { user } });
 }
 
+export async function updateAvatar(req, res) {
+  req.user.avatar = req.validated.body.avatar || '';
+  await req.user.save();
+  const user = await getCurrentUser(req.user);
+  res.status(200).json({ success: true, message: 'Profile photo updated', data: { user } });
+}
 
 export async function logout(req, res) {
   const isProduction =

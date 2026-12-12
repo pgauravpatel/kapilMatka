@@ -1,7 +1,8 @@
 import { Fragment, lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import api, { apiError } from '../services/api';
 import { useAuth } from '../app/providers/AuthProvider';
-import { Link } from 'react-router-dom';
+import AdminDashboardTabs from '../components/admin/AdminDashboardTabs';
 import './AdminDashboard.css';
 
 const RichTextEditor = lazy(() => import('../components/common/RichTextEditor'));
@@ -14,6 +15,7 @@ const blankMarket = {
 
 export default function AdminDashboard() {
   const { user } = useAuth();
+  const [searchParams] = useSearchParams();
   const [users, setUsers] = useState([]);
   const [admins, setAdmins] = useState([]);
   const [markets, setMarkets] = useState([]);
@@ -42,6 +44,9 @@ export default function AdminDashboard() {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const isSuperadmin = user?.role === 'superadmin';
+  const requestedTab = searchParams.get('tab');
+  const allowedTabs = isSuperadmin ? ['settings', 'users', 'markets', 'admins'] : ['settings', 'users', 'markets'];
+  const activeTab = allowedTabs.includes(requestedTab) ? requestedTab : 'settings';
 
   const load = useCallback(async () => {
     setError('');
@@ -362,10 +367,11 @@ export default function AdminDashboard() {
   return (
     <main className="page-wrap">
       <h1>{isSuperadmin ? 'Superadmin' : 'Admin'} Management</h1>
-      {isSuperadmin && <p><Link className="secondary-btn" to="/admin/email-configuration">Email Configuration</Link></p>}
+      <AdminDashboardTabs isSuperadmin={isSuperadmin} activeTab={activeTab} />
       {error && <div className="panel error-text" role="alert">{error}</div>}
       {message && <div className="panel" role="status">{message}</div>}
 
+      {activeTab === 'settings' && <div className="admin-tab-content">
       <section className="panel">
         <h2>Notice Board</h2>
         <form onSubmit={saveNoticeBoard} className="admin-form notice-board-form">
@@ -439,7 +445,9 @@ export default function AdminDashboard() {
           <button className="primary-btn" type="submit" disabled={savingSocialContacts}>{savingSocialContacts ? 'Saving...' : 'Save Social Contacts'}</button>
         </form>
       </section>}
+      </div>}
 
+      {activeTab === 'users' && <div className="admin-tab-content">
       <section className="panel">
         <h2>User and Permission Management</h2>
         <input className="input" placeholder="Search username, email, or mobile" value={search} onChange={event => { setSearch(event.target.value); setUserPage(1); }} />
@@ -471,8 +479,9 @@ export default function AdminDashboard() {
           <button className="secondary-btn" disabled={userPage >= userPages} onClick={() => setUserPage(page => page + 1)}>Next</button>
         </div>}
       </section>
+      </div>}
 
-      {isSuperadmin && <section className="panel">
+      {isSuperadmin && activeTab === 'admins' && <div className="admin-tab-content"><section className="panel">
         <h2>Admin Accounts</h2>
         <form onSubmit={createAdmin} className="admin-form">
           <input className="input" placeholder="Username" autoComplete="off" value={adminForm.username} onChange={event => setAdminForm({ ...adminForm, username: event.target.value })} required minLength={3} maxLength={30} />
@@ -501,8 +510,9 @@ export default function AdminDashboard() {
           <button type="button" className="secondary-btn" onClick={() => setEditingAdmin(null)}>Cancel</button>
         </form>}
         {admins.length === 0 && <p>No Admin accounts have been created.</p>}
-      </section>}
+      </section></div>}
 
+      {activeTab === 'markets' && <div className="admin-tab-content">
       <section className="panel">
         <h2>Create Market and Market Owner</h2>
         <form onSubmit={createMarket} className="admin-form">
@@ -552,6 +562,7 @@ export default function AdminDashboard() {
           </table>
         </div>
       </section>
+      </div>}
     </main>
   );
 }

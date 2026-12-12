@@ -3,7 +3,15 @@
 }
 
 .profile-menu-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
   white-space: nowrap;
+}
+
+.profile-menu-name {
+  min-width: 0;
 }
 
 .profile-menu-dropdown {
@@ -19,6 +27,17 @@
   background: #fff;
   box-shadow: 0 4px 12px rgb(0 0 0 / 18%);
   text-align: left;
+}
+
+.profile-menu-header {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  border-bottom: 1px solid #e4e9e5;
+  color: #1c2b21;
+  font-weight: 700;
+  overflow-wrap: anywhere;
 }
 
 .profile-menu-dropdown a,
