@@ -1,0 +1,42 @@
+.route-error-page {
+  display: grid;
+  min-height: 60vh;
+  place-items: center;
+  padding: 24px;
+  background: #f3f8ff;
+}
+
+.route-error-card {
+  width: min(100%, 520px);
+  padding: clamp(24px, 5vw, 40px);
+  border: 1px solid #d5e7f8;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 12px 32px rgb(22 61 96 / 10%);
+  text-align: center;
+}
+
+.route-error-card h1 {
+  margin: 0 0 10px;
+  color: #173d66;
+  font-size: clamp(22px, 4vw, 30px);
+}
+
+.route-error-card p {
+  margin: 0;
+  color: #536578;
+  line-height: 1.6;
+}
+
+.route-error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.route-error-actions .secondary-btn {
+  display: inline-flex;
+  align-items: center;
+}

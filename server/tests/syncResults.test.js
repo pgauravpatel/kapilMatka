@@ -10,16 +10,20 @@ import { filterConfiguredMarketEntries } from '../src/integrations/dpboss/filter
 afterEach(() => vi.restoreAllMocks());
 
 describe('market result Jodi updates', () => {
-  it('filters live market entries to configured markets and retains Ank entries', () => {
+  it('filters live market entries and Final Ank lines to configured markets', () => {
     const entries = [
       { key: 'kalyan', name: 'Kalyan', result: '123-4' },
       { key: 'puna-bazar', name: 'Puna Bazar', result: '456-7' },
       { key: 'golden-ank', name: 'Golden Ank', result: '2-7-0-5' },
-      { key: 'final-ank', name: 'Final Ank', result: 'Kalyan - 7' },
+      { key: 'final-ank', name: 'Final Ank', result: 'Kalyan Morning - 7\nPuna Bazar - 6' },
     ];
 
     expect(filterConfiguredMarketEntries(entries, [{ name: 'KALYAN', slug: 'kalyan' }]))
-      .toEqual([entries[0], entries[2], entries[3]]);
+      .toEqual([
+        entries[0],
+        entries[2],
+        { ...entries[3], result: 'Kalyan Morning - 7' },
+      ]);
   });
 
   it('initializes Jodi from the open result and appends the close result to the same record', async () => {

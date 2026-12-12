@@ -20,9 +20,7 @@
   border: 1px solid rgb(255 255 255 / 28%);
   border-radius: 22px;
   background:
-    radial-gradient(ellipse at 90% 15%, rgb(255 255 255 / 24%), transparent 34%),
-    linear-gradient(120deg, #102d79 0%, #4936a8 53%, #9d267e 100%);
-  box-shadow: 0 16px 38px rgb(37 45 102 / 18%);
+    radial-gradient(ellipse at 90% 15%, rgb(255 255 255 / 24%), transparent 34%), linear-gradient(120deg, #006f04 0%, #aaa 53%, #eee8ff 100%);
   color: #fff;
   text-align: left;
 }
@@ -218,14 +216,14 @@
   border: 1px solid #dfe3f2;
   border-left: 5px solid #7354c4;
   border-radius: 15px;
-  background: linear-gradient(145deg, #fff, #fbfaff);
+  background: radial-gradient(ellipse at 90% 15%, rgb(255 255 255 / 24%), transparent 34%), linear-gradient(120deg, #006f04 0%, #aaa 53%, #eee8ff 100%);
   box-shadow: 0 7px 20px rgb(44 41 82 / 7%);
   text-align: left;
 }
 
 .forum-page > .forum-card:nth-of-type(even) {
   border-left-color: #e48a36;
-  background: linear-gradient(145deg, #fff, #fffaf3);
+  background: radial-gradient(ellipse at 90% 15%, rgb(255 255 255 / 24%), transparent 34%), linear-gradient(120deg, #006f04 0%, #aaa 53%, #eee8ff 100%);
 }
 
 .forum-post-header {
@@ -877,11 +875,11 @@
   padding: 10px 14px;
   border: 0;
   border-radius: 10px;
-  background: linear-gradient(100deg, #f0ebff, #eaf7ff);
+  background: linear-gradient(100deg, #d9edff, #4eb3ff);
 }
 
 .forum-page > .forum-card:nth-of-type(even) .forum-post-header {
-  background: linear-gradient(100deg, #fff0dd, #fff6e8);
+  background: linear-gradient(100deg, #d9edff, #4eb3ff);
 }
 
 .forum-page .forum-post-header b,

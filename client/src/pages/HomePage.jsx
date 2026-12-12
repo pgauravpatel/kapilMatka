@@ -298,7 +298,10 @@ export default function HomePage() {
                     key={copy}
                     aria-hidden={copy === 1 || undefined}
                   >
-                    {(finalAnk?.result || "Loading...")
+                    {(finalAnk?.result ||
+                      (marketsLoading
+                        ? "Loading..."
+                        : "No configured market results"))
                       .split("\n")
                       .map((line, index) => (
                         <div key={index}>{line}</div>
