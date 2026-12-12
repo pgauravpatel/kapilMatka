@@ -3,6 +3,7 @@ import Market from '../models/Market.js';
 import MarketChartData from '../models/MarketChartData.js';
 import LiveResultSnapshot from '../models/LiveResultSnapshot.js';
 import { parseLiveResults } from '../integrations/dpboss/parseLiveResults.js';
+import { filterConfiguredMarketEntries } from '../integrations/dpboss/filterConfiguredMarketEntries.js';
 import { DPBOSS_SOURCE_URL } from '../integrations/dpboss/source.js';
 import { mergeCloseJodi, mergeOpenJodi } from '../integrations/dpboss/mergeJodi.js';
 import { logger } from '../utils/logger.js';
@@ -111,7 +112,9 @@ async function fetchAndSaveLiveResults(sourceUrl) {
     timeout: 20000,
     headers: { 'User-Agent': 'Mozilla/5.0 (compatible; Kapil-MatkaLiveResults/1.0)' },
   });
-  const entries = parseLiveResults(response.data);
+  const parsedEntries = parseLiveResults(response.data);
+  const configuredMarkets = await Market.find({ isActive: true }).select('_id name slug').lean();
+  const entries = filterConfiguredMarketEntries(parsedEntries, configuredMarkets);
   const fetchedAt = new Date();
   const chartRecordsUpdated = await saveDeclaredResults(entries, fetchedAt);
 

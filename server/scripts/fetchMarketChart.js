@@ -6,6 +6,9 @@ import dotenv from 'dotenv';
 
 import Market from '../src/models/Market.js';
 import MarketChartData from '../src/models/MarketChartData.js';
+import User from '../src/models/User.js';
+import { TARGET_MARKETS } from '../src/data/targetMarkets.js';
+import { DPBOSS_SOURCE_URL } from '../src/integrations/dpboss/source.js';
 
 dotenv.config();
 
@@ -13,7 +16,7 @@ dotenv.config();
 // CONFIGURATION
 // --------------------------------------------------
 
-const BASE_URL = 'https://dpbossresults.net';
+const BASE_URL = DPBOSS_SOURCE_URL.replace(/\/$/, '');
 const DELAY_MS = 500;
 const BATCH_SIZE = 500;
 
@@ -68,100 +71,8 @@ function getPanelSlug(href) {
   }
 }
 
-function getMarketName(slug) {
-  return slug
-    .split('-')
-    .filter(Boolean)
-    .map(word => word.toUpperCase())
-    .join(' ');
-}
-
-function isPromotionalMarket(name, slug) {
-  const normalizedSlug = (slug || '').toLowerCase();
-  const normalizedName = (name || '').toLowerCase();
-
-  return (
-    normalizedSlug === 'add-your-game-email-us' ||
-    normalizedName === 'add your game email us'
-  );
-}
-
 // --------------------------------------------------
-// NEW: EXTRACT MARKET OPEN AND CLOSE TIMES
-// --------------------------------------------------
-
-function normalizeMarketHeading(value) {
-  return (value || '')
-    .toUpperCase()
-    .replace(/[^A-Z0-9]+/g, ' ')
-    .trim()
-    .replace(/\s+/g, ' ');
-}
-
-function extractTimesFromText(text) {
-  const matches = text.match(
-    /\b(?:1[0-2]|0?[1-9]):[0-5]\d\s*(?:AM|PM)\b/gi
-  );
-
-  if (!matches || matches.length < 2) {
-    return null;
-  }
-
-  function normalizeTime(value) {
-    return value
-      .replace(/\s+/g, ' ')
-      .trim()
-      .toUpperCase();
-  }
-
-  return {
-    openTime: normalizeTime(matches[0]),
-    closeTime: normalizeTime(matches[1])
-  };
-}
-
-function getMarketTimings($, element, marketName) {
-  const expectedHeading = normalizeMarketHeading(marketName);
-
-  let timings = null;
-
-  // Search from the nearest parent of the Panel link.
-  // Stop at the first matching market card containing two times.
-  $(element).parents().each((index, parent) => {
-    if (timings) return false;
-
-    const $parent = $(parent);
-
-    const headings = $parent
-      .find('h1, h2, h3, h4, h5, h6')
-      .map((i, heading) =>
-        normalizeMarketHeading($(heading).text())
-      )
-      .get();
-
-    const matchingHeading = headings.some(
-      heading => heading === expectedHeading
-    );
-
-    if (!matchingHeading) {
-      return;
-    }
-
-    const parentText = $parent.text();
-
-    const extractedTimes = extractTimesFromText(parentText);
-
-    if (extractedTimes) {
-      timings = extractedTimes;
-      return false;
-    }
-  });
-
-  return timings;
-}
-
-// --------------------------------------------------
-// FETCH ALL MARKETS
+// FETCH THE CONFIGURED MARKET SET
 // --------------------------------------------------
 
 async function fetchMarkets() {
@@ -170,9 +81,8 @@ async function fetchMarkets() {
   const response = await http.get(BASE_URL);
   const $ = cheerio.load(response.data);
 
-  const markets = new Map();
-
-  let promotionalCardsSkipped = 0;
+  const marketsBySlug = new Map(TARGET_MARKETS.map(market => [market.slug, market]));
+  const foundSlugs = new Set();
 
   $('a[href]').each((index, element) => {
     const href = $(element).attr('href');
@@ -181,45 +91,18 @@ async function fetchMarkets() {
     if (!slug) return;
 
     summary.panelLinksFound++;
-
-    const name = getMarketName(slug);
-
-    if (isPromotionalMarket(name, slug)) {
-      promotionalCardsSkipped++;
-      return;
-    }
-
-    if (!markets.has(slug)) {
-      // NEW: Extract opening and closing times.
-      const timings = getMarketTimings(
-        $,
-        element,
-        name
-      );
-
-      markets.set(slug, {
-        name,
-        slug,
-        url: `${BASE_URL}/panel-chart-record/${slug}.php`,
-
-        // NEW FIELDS
-        openTime: timings?.openTime || null,
-        closeTime: timings?.closeTime || null
-      });
-
-      if (timings) {
-        console.log(
-          `Time found: ${name} | ${timings.openTime} - ${timings.closeTime}`
-        );
-      } else {
-        console.log(
-          `Time not found: ${name}`
-        );
-      }
-    }
+    if (marketsBySlug.has(slug)) foundSlugs.add(slug);
   });
 
-  const marketList = Array.from(markets.values());
+  const missingMarkets = TARGET_MARKETS.filter(market => !foundSlugs.has(market.slug));
+  if (missingMarkets.length) {
+    throw new Error(`DPBoss is missing configured market chart links: ${missingMarkets.map(market => market.name).join(', ')}`);
+  }
+
+  const marketList = TARGET_MARKETS.map(market => ({
+    ...market,
+    url: `${BASE_URL}/panel-chart-record/${market.slug}.php`,
+  }));
 
   summary.marketsFound = marketList.length;
 
@@ -233,11 +116,7 @@ async function fetchMarkets() {
 
   console.log('\n========== MARKET DISCOVERY SUMMARY ==========');
 
-  console.log({
-    panelLinksFound: summary.panelLinksFound,
-    marketsFound: summary.marketsFound,
-    promotionalCardsSkipped
-  });
+  console.log({ panelLinksFound: summary.panelLinksFound, configuredMarkets: marketList.length });
 
   return marketList;
 }
@@ -247,61 +126,49 @@ async function fetchMarkets() {
 // --------------------------------------------------
 
 async function syncMarkets(markets) {
-  console.log('\n========== SYNCING MARKETS ==========');
+  console.log('\n========== RESETTING MARKETS AND CHART DATA ==========');
+  if (markets.length !== TARGET_MARKETS.length) throw new Error('Refusing to reset collections without all configured markets');
 
-  if (!markets.length) {
-    console.log('No markets found. Nothing to sync.');
-    return [];
-  }
-
-  const operations = markets.map((market, index) => {
-    const updateFields = {
-      name: market.name,
-      slug: market.slug,
-      isActive: true,
-      displayOrder: index + 1
-    };
-
-    // NEW: Update times only when successfully extracted.
-    // If unavailable, do not overwrite existing values.
-    if (market.openTime) {
-      updateFields.openTime = market.openTime;
-    }
-
-    if (market.closeTime) {
-      updateFields.closeTime = market.closeTime;
-    }
-
+  const previousMarkets = await Market.find().lean();
+  const previousBySlug = new Map(previousMarkets.map(market => [market.slug, market]));
+  const previousIds = previousMarkets.map(market => market._id);
+  const previousOwners = previousIds.length
+    ? await User.find({ role: 'marketOwner', marketId: { $in: previousIds } }).select('_id marketId status').lean()
+    : [];
+  const ownersByMarketId = new Map(previousOwners.map(owner => [owner.marketId.toString(), owner]));
+  const retainedOwnerIds = new Set();
+  const seededMarkets = markets.map((market, index) => {
+    const previous = previousBySlug.get(market.slug);
+    const owner = previous?.ownerUserId
+      ? previousOwners.find(item => item._id.toString() === previous.ownerUserId.toString())
+      : previous && ownersByMarketId.get(previous._id.toString());
+    if (owner) retainedOwnerIds.add(owner._id.toString());
     return {
-      updateOne: {
-        filter: {
-          slug: market.slug
-        },
-        update: {
-          $set: updateFields
-        },
-        upsert: true
-      }
+      ...(previous?._id ? { _id: previous._id } : {}),
+      ...market,
+      displayOrder: index + 1,
+      isActive: true,
+      isHighlighted: previous?.isHighlighted || false,
+      highlightDetails: previous?.highlightDetails || '',
+      ownerUserId: owner?._id || null,
     };
   });
+  const orphanOwnerIds = previousOwners
+    .filter(owner => !retainedOwnerIds.has(owner._id.toString()))
+    .map(owner => owner._id);
 
-  const result = await Market.bulkWrite(
-    operations,
-    { ordered: false }
-  );
-
-  summary.marketsSynced =
-    result.upsertedCount + result.modifiedCount;
-
-  console.log(
-    `Markets synced: ${summary.marketsSynced}`
-  );
-
-  return Market.find({
-    slug: {
-      $in: markets.map(market => market.slug)
-    }
-  }).lean();
+  await MarketChartData.deleteMany({});
+  await Market.deleteMany({});
+  if (orphanOwnerIds.length) {
+    await User.updateMany(
+      { _id: { $in: orphanOwnerIds } },
+      { $set: { status: 'disabled', marketId: null } },
+    );
+  }
+  const insertedMarkets = await Market.insertMany(seededMarkets);
+  summary.marketsSynced = insertedMarkets.length;
+  console.log(`Deleted existing Market and MarketChartData records; created ${insertedMarkets.length} configured markets.`);
+  return insertedMarkets;
 }
 
 // --------------------------------------------------

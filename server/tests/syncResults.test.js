@@ -5,10 +5,23 @@ import MarketChartData from '../src/models/MarketChartData.js';
 import { syncResults } from '../src/integrations/dpboss/syncResults.js';
 import { mergeCloseJodi, mergeOpenJodi } from '../src/integrations/dpboss/mergeJodi.js';
 import { saveDeclaredResults } from '../src/workers/liveResultWatcher.js';
+import { filterConfiguredMarketEntries } from '../src/integrations/dpboss/filterConfiguredMarketEntries.js';
 
 afterEach(() => vi.restoreAllMocks());
 
 describe('market result Jodi updates', () => {
+  it('filters live market entries to configured markets and retains Ank entries', () => {
+    const entries = [
+      { key: 'kalyan', name: 'Kalyan', result: '123-4' },
+      { key: 'puna-bazar', name: 'Puna Bazar', result: '456-7' },
+      { key: 'golden-ank', name: 'Golden Ank', result: '2-7-0-5' },
+      { key: 'final-ank', name: 'Final Ank', result: 'Kalyan - 7' },
+    ];
+
+    expect(filterConfiguredMarketEntries(entries, [{ name: 'KALYAN', slug: 'kalyan' }]))
+      .toEqual([entries[0], entries[2], entries[3]]);
+  });
+
   it('initializes Jodi from the open result and appends the close result to the same record', async () => {
     const market = { _id: new mongoose.Types.ObjectId() };
     const resultDate = new Date('2026-11-24T00:00:00.000Z');

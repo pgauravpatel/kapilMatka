@@ -1,0 +1,16 @@
+export const TARGET_MARKETS = [
+  { name: 'SRIDEVI', slug: 'sridevi', openTime: '11:25', closeTime: '12:25' },
+  { name: 'TIME BAZAR', slug: 'time-bazar', openTime: '12:55', closeTime: '01:55' },
+  { name: 'MADHUR DAY', slug: 'madhur-day', openTime: '01:25', closeTime: '02:25' },
+  { name: 'RAJDHANI DAY', slug: 'rajdhani-day', openTime: '03:05', closeTime: '05:05' },
+  { name: 'MILAN DAY', slug: 'milan-day', openTime: '02:55', closeTime: '04:55' },
+  { name: 'SUPREME DAY', slug: 'supreme-day', openTime: '03:25', closeTime: '05:25' },
+  { name: 'KALYAN', slug: 'kalyan', openTime: '03:30', closeTime: '05:30' },
+  { name: 'SRIDEVI NIGHT', slug: 'sridevi-night', openTime: '07:05', closeTime: '08:05' },
+  { name: 'MADHUR NIGHT', slug: 'madhuri-night', openTime: '08:15', closeTime: '10:15' },
+  { name: 'SUPREME NIGHT', slug: 'supreme-night', openTime: '08:35', closeTime: '10:35' },
+  { name: 'MILAN NIGHT', slug: 'milan-night', openTime: '08:45', closeTime: '10:45' },
+  { name: 'KALYAN NIGHT', slug: 'kalyan-night', openTime: '09:20', closeTime: '11:20' },
+  { name: 'RAJDHANI NIGHT', slug: 'rajdhani-night', openTime: '09:30', closeTime: '11:30' },
+  { name: 'MAIN BAZAR', slug: 'main-bazar', openTime: '09:50', closeTime: '12:00' },
+];

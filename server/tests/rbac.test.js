@@ -153,6 +153,12 @@ describe('RBAC authorization', () => {
     vi.spyOn(LiveResultSnapshot, 'findOne').mockReturnValue({
       lean: vi.fn().mockResolvedValue({ entries, fetchedAt: new Date(), sourceUrl: 'https://source.example' }),
     });
+    vi.spyOn(Market, 'find').mockReturnValue({
+      select: vi.fn().mockReturnValue({ lean: vi.fn().mockResolvedValue([
+        { name: 'Assigned Market', slug: 'assigned-market' },
+        { name: 'Another Market', slug: 'another-market' },
+      ]) }),
+    });
     const token = jwt.sign({ sub: ownerId.toString() }, secret);
 
     const response = await request(app)
@@ -170,6 +176,9 @@ describe('RBAC authorization', () => {
     ];
     vi.spyOn(LiveResultSnapshot, 'findOne').mockReturnValue({
       lean: vi.fn().mockResolvedValue({ entries, goldenAnkOverride: '2-7-0-5', fetchedAt: new Date(), sourceUrl: 'https://source.example' }),
+    });
+    vi.spyOn(Market, 'find').mockReturnValue({
+      select: vi.fn().mockReturnValue({ lean: vi.fn().mockResolvedValue([]) }),
     });
 
     const response = await request(app).get('/api/results/live');

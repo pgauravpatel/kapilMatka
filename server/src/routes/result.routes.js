@@ -8,6 +8,7 @@ import { syncResults } from '../integrations/dpboss/syncResults.js';
 import { refreshLiveResults } from '../workers/liveResultWatcher.js';
 import { logger } from '../utils/logger.js';
 import { authenticateOptional } from '../middleware/authenticate.js';
+import { filterConfiguredMarketEntries } from '../integrations/dpboss/filterConfiguredMarketEntries.js';
 
 const router=Router();
 
@@ -17,7 +18,8 @@ router.get('/live',authenticateOptional,async(req,res,next)=>{
     let refreshError=null;
     try{await refreshLiveResults()}catch(error){refreshError=error;logger.warn('Live result request refresh failed',{message:error.message})}
     const snapshot=await LiveResultSnapshot.findOne({key:'dpboss-live'}).lean();
-    const entries=(snapshot?.entries||[]).map(entry=>({...entry}));
+    const configuredMarkets=await Market.find({isActive:true}).select('_id name slug').lean();
+    const entries=filterConfiguredMarketEntries((snapshot?.entries||[]).map(entry=>({...entry})),configuredMarkets);
     if(snapshot?.goldenAnkOverride){
       const goldenAnk=entries.find(entry=>entry.key==='golden-ank');
       if(goldenAnk)goldenAnk.result=snapshot.goldenAnkOverride;
