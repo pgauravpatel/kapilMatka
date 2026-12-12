@@ -163,6 +163,10 @@
   color: #d72628 !important;
 }
 
+.market-record-table .jodi-cell.opposite-jodi {
+  color: #d72628 !important;
+}
+
 .market-chart-empty {
   margin: 0;
   padding: 12px;

@@ -6,9 +6,9 @@ import dotenv from 'dotenv';
 
 import Market from '../src/models/Market.js';
 import MarketChartData from '../src/models/MarketChartData.js';
-import User from '../src/models/User.js';
 import { TARGET_MARKETS } from '../src/data/targetMarkets.js';
 import { DPBOSS_SOURCE_URL } from '../src/integrations/dpboss/source.js';
+import { parseMarketChart } from '../src/integrations/dpboss/parseMarketChart.js';
 
 dotenv.config();
 
@@ -29,7 +29,8 @@ const summary = {
   chartRecordsFetched: 0,
   chartRecordsSaved: 0,
   chartsSkipped: 0,
-  chartSaveFailures: 0
+  chartSaveFailures: 0,
+  marketsWithoutRecords: [],
 };
 
 // --------------------------------------------------
@@ -126,49 +127,39 @@ async function fetchMarkets() {
 // --------------------------------------------------
 
 async function syncMarkets(markets) {
-  console.log('\n========== RESETTING MARKETS AND CHART DATA ==========');
-  if (markets.length !== TARGET_MARKETS.length) throw new Error('Refusing to reset collections without all configured markets');
+  console.log('\n========== SYNCING CONFIGURED MARKETS ==========');
+  if (markets.length !== TARGET_MARKETS.length) throw new Error('Refusing to sync without all configured markets');
 
-  const previousMarkets = await Market.find().lean();
-  const previousBySlug = new Map(previousMarkets.map(market => [market.slug, market]));
-  const previousIds = previousMarkets.map(market => market._id);
-  const previousOwners = previousIds.length
-    ? await User.find({ role: 'marketOwner', marketId: { $in: previousIds } }).select('_id marketId status').lean()
-    : [];
-  const ownersByMarketId = new Map(previousOwners.map(owner => [owner.marketId.toString(), owner]));
-  const retainedOwnerIds = new Set();
-  const seededMarkets = markets.map((market, index) => {
-    const previous = previousBySlug.get(market.slug);
-    const owner = previous?.ownerUserId
-      ? previousOwners.find(item => item._id.toString() === previous.ownerUserId.toString())
-      : previous && ownersByMarketId.get(previous._id.toString());
-    if (owner) retainedOwnerIds.add(owner._id.toString());
-    return {
-      ...(previous?._id ? { _id: previous._id } : {}),
-      ...market,
-      displayOrder: index + 1,
-      isActive: true,
-      isHighlighted: previous?.isHighlighted || false,
-      highlightDetails: previous?.highlightDetails || '',
-      ownerUserId: owner?._id || null,
-    };
-  });
-  const orphanOwnerIds = previousOwners
-    .filter(owner => !retainedOwnerIds.has(owner._id.toString()))
-    .map(owner => owner._id);
+  await Market.bulkWrite(markets.map((market, index) => ({
+    updateOne: {
+      filter: { slug: market.slug },
+      update: {
+        $set: {
+          ...market,
+          displayOrder: index + 1,
+          isActive: true,
+        },
+        $setOnInsert: {
+          isHighlighted: false,
+          highlightDetails: '',
+          ownerUserId: null,
+          timezone: 'Asia/Kolkata',
+        },
+      },
+      upsert: true,
+    },
+  })), { ordered: true });
 
-  await MarketChartData.deleteMany({});
-  await Market.deleteMany({});
-  if (orphanOwnerIds.length) {
-    await User.updateMany(
-      { _id: { $in: orphanOwnerIds } },
-      { $set: { status: 'disabled', marketId: null } },
-    );
-  }
-  const insertedMarkets = await Market.insertMany(seededMarkets);
-  summary.marketsSynced = insertedMarkets.length;
-  console.log(`Deleted existing Market and MarketChartData records; created ${insertedMarkets.length} configured markets.`);
-  return insertedMarkets;
+  const syncedBySlug = new Map(
+    (await Market.find({ slug: { $in: markets.map(market => market.slug) } }).lean())
+      .map(market => [market.slug, market]),
+  );
+  const syncedMarkets = markets.map(market => syncedBySlug.get(market.slug));
+  if (syncedMarkets.some(market => !market)) throw new Error('Could not reload all synced markets');
+
+  summary.marketsSynced = syncedMarkets.length;
+  console.log(`Synced ${syncedMarkets.length} configured markets without deleting existing chart records.`);
+  return syncedMarkets;
 }
 
 // --------------------------------------------------
@@ -231,162 +222,6 @@ function getFullChartUrl($, normalUrl) {
 }
 
 // --------------------------------------------------
-// DATE HELPERS
-// --------------------------------------------------
-
-function parseDate(value) {
-  if (!value) return null;
-
-  const match = value.match(
-    /^(\d{1,2})[-/](\d{1,2})[-/](\d{2,4})$/
-  );
-
-  if (!match) return null;
-
-  const day = Number(match[1]);
-  const month = Number(match[2]);
-
-  let year = Number(match[3]);
-
-  if (match[3].length === 2) {
-    year += year <= 69 ? 2000 : 1900;
-  }
-
-  const date = new Date(
-    Date.UTC(year, month - 1, day)
-  );
-
-  if (
-    date.getUTCDate() !== day ||
-    date.getUTCMonth() !== month - 1 ||
-    date.getUTCFullYear() !== year
-  ) {
-    return null;
-  }
-
-  return date;
-}
-
-function getStartDate(dateRange) {
-  const match = dateRange.match(
-    /\d{1,2}[-/]\d{1,2}[-/]\d{2,4}/
-  );
-
-  return match ? parseDate(match[0]) : null;
-}
-
-function addDays(date, days) {
-  const result = new Date(date);
-
-  result.setUTCDate(
-    result.getUTCDate() + days
-  );
-
-  return result;
-}
-
-// --------------------------------------------------
-// RESULT VALIDATION
-// --------------------------------------------------
-
-function isValidOpenPanel(value) {
-  return (
-    typeof value === 'string' &&
-    /^\d+$/.test(value)
-  );
-}
-
-// --------------------------------------------------
-// PARSE CHART HTML
-// --------------------------------------------------
-
-function parseChartHtml($, market) {
-  const records = [];
-
-  $('table tr').each((rowIndex, row) => {
-    const cells = $(row)
-      .find('td')
-      .map((index, cell) =>
-        $(cell).text().replace(/\s+/g, ' ').trim()
-      )
-      .get();
-
-    if (cells.length < 16) return;
-
-    const dateRange = cells[0];
-    const startDate = getStartDate(dateRange);
-
-    if (!startDate) return;
-
-    const availableDays = Math.floor(
-      (cells.length - 1) / 3
-    );
-
-    const dayCount = Math.min(
-      7,
-      availableDays
-    );
-
-    for (
-      let dayIndex = 0;
-      dayIndex < dayCount;
-      dayIndex++
-    ) {
-      const cellIndex = 1 + dayIndex * 3;
-
-      const openPanel = cells[cellIndex] || null;
-      const jodi = cells[cellIndex + 1] || null;
-      const closePanel = cells[cellIndex + 2] || null;
-
-      if (!isValidOpenPanel(openPanel)) {
-        continue;
-      }
-
-      const resultDate = addDays(
-        startDate,
-        dayIndex
-      );
-
-      const validJodi = /^\d{2}$/.test(jodi || '');
-
-      const openResult = validJodi
-        ? jodi[0]
-        : null;
-
-      const closeResult = validJodi
-        ? jodi[1]
-        : null;
-
-      records.push({
-        marketId: market._id,
-        resultDate,
-
-        openResult,
-        closeResult,
-
-        jodi: validJodi ? jodi : null,
-
-        openPanel,
-        closePanel,
-
-        source: market.slug,
-        sourceUpdatedAt: new Date()
-      });
-    }
-  });
-
-  const uniqueRecords = new Map();
-
-  for (const record of records) {
-    const key = record.resultDate.toISOString();
-
-    uniqueRecords.set(key, record);
-  }
-
-  return Array.from(uniqueRecords.values());
-}
-
-// --------------------------------------------------
 // FETCH MARKET CHART
 // --------------------------------------------------
 
@@ -439,7 +274,10 @@ async function fetchMarketChart(market) {
       );
     }
 
-    const records = parseChartHtml($, market);
+    const records = parseMarketChart($, market);
+    if (!records.length) {
+      throw new Error('No chart records could be parsed from the market page');
+    }
 
     console.log(
       `${market.name}: ${records.length} records found`
@@ -534,6 +372,7 @@ async function syncAllMarketCharts(markets) {
       console.log(
         `No chart records saved for ${market.name}`
       );
+      summary.marketsWithoutRecords.push(market.slug);
     }
 
     await delay(DELAY_MS);
@@ -581,6 +420,9 @@ async function main() {
     );
 
     console.log(summary);
+    if (summary.chartsSkipped || summary.chartSaveFailures) {
+      throw new Error('One or more market charts failed to sync; see the summary above.');
+    }
 
   } catch (error) {
     console.error('\nSYNC ERROR:', error);

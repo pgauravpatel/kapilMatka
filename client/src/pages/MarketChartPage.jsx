@@ -4,11 +4,20 @@ import api,{apiError} from '../services/api';
 import './MarketChartPage.css';
 
 const DAY_LABELS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const OPPOSITE_DIGITS={0:'5',1:'6',2:'7',3:'8',4:'9',5:'0'};
 
 function isoDate(date){return new Date(date).toISOString().slice(0,10)}
 function formatRangeDate(date){const d=new Date(date);const day=String(d.getUTCDate()).padStart(2,'0');const month=String(d.getUTCMonth()+1).padStart(2,'0');return `${day}/${month}/${d.getUTCFullYear()}`}
 function mondayOf(date){const d=new Date(date);d.setUTCHours(0,0,0,0);const day=d.getUTCDay();d.setUTCDate(d.getUTCDate()-((day+6)%7));return d}
 function addDays(date,count){const d=new Date(date);d.setUTCDate(d.getUTCDate()+count);return d}
+function isHighlightedJodi(value){
+  if(!/^\d{2}$/.test(value||''))return false;
+  const [first,second]=value;
+  return first===second||OPPOSITE_DIGITS[first]===second||OPPOSITE_DIGITS[second]===first;
+}
+function jodiClassName(record){
+  return `daily-result jodi-cell${record?.jodi?'':' unknown-result'}${isHighlightedJodi(record?.jodi)?' opposite-jodi':''}`;
+}
 
 function splitPanel(panel){
   if(!panel)return ['*','*','*'];
@@ -22,13 +31,6 @@ function formatResult(record,mode){
   return `${record.openPanel||record.openResult||'---'}-${record.jodi||'--'}-${record.closePanel||record.closeResult||'---'}`;
 }
 
-function getTwoYearRange(){
-  const end=new Date();
-  const start=new Date(end);
-  start.setUTCFullYear(start.getUTCFullYear()-2);
-  return {startDate:isoDate(start),endDate:isoDate(end)};
-}
-
 export default function MarketChartPage(){
  const {marketSlug}=useParams();
  const [searchParams]=useSearchParams();
@@ -40,7 +42,7 @@ export default function MarketChartPage(){
  const retryLoad=()=>{setError('');setLoading(true);setReloadKey(current=>current+1)};
  useEffect(()=>{
   let active=true;
-  const params=showFullChart?{range:'all',displayMode:mode}:{...getTwoYearRange(),range:'custom',displayMode:mode};
+  const params={range:'all',displayMode:mode};
   api.get(`/charts/${marketSlug}`,{params})
    .then(res=>{if(active){setMarket(res.data.data.market);setRows(res.data.data.rows)}})
    .catch(e=>{if(active){setError(apiError(e));setMarket(null);setRows([])}})
@@ -61,6 +63,7 @@ export default function MarketChartPage(){
   return {week:`${formatRangeDate(monday)}\nto\n${formatRangeDate(sunday)}`,days};
   });
  },[rows]);
+ const displayedWeeklyRows=showFullChart?weeklyRows:weeklyRows.slice(0,100);
 
  return <main className="page-wrap market-chart-page">
   <header className="market-chart-header">
@@ -75,16 +78,16 @@ export default function MarketChartPage(){
    <button className="secondary-btn" type="button" onClick={()=>bottomRef.current?.scrollIntoView({behavior:'smooth',block:'end'})}>Go to Bottom</button>
   <button className="primary-btn" type="button" disabled={loading||(showFullChart&&!error)} onClick={()=>{if(showFullChart)retryLoad();else{setError('');setLoading(true);setShowFullChart(true)}}}>{loading&&showFullChart?'Loading Full Chart...':'View Full Chart'}</button>
   </div>
-  <p className="market-chart-range-note">{showFullChart?'Showing all available chart history.':'Showing chart history from the past two years.'}</p>
+  <p className="market-chart-range-note">{showFullChart?'Showing all available chart history.':'Showing the latest 100 chart rows. Select View Full Chart to see all available history.'}</p>
   <div className="chart-table-wrap weekly-chart market-chart-table-wrap">
   <table className={`chart-table market-record-table${mode==='jodi'?' jodi-only-chart':''}`}>
    <colgroup><col className="market-date-column"/>{DAY_LABELS.flatMap(day=>Array.from({length:mode==='jodi'?1:3},(_,index)=><col key={`${day}-${index}`}/>))}</colgroup>
    <thead><tr><th className="market-date-heading">Date</th>{DAY_LABELS.map(day=><th key={day} colSpan={mode==='jodi'?1:3}>{day}</th>)}</tr></thead>
-    <tbody>{weeklyRows.map(row=><tr key={row.week}>
+    <tbody>{displayedWeeklyRows.map(row=><tr key={row.week}>
      <td className="week-range">{row.week.split('\n').map((part,index)=><span key={index}>{part}</span>)}</td>
-    {row.days.map((record,index)=>mode==='jodi'?<td key={index} className={`daily-result jodi-cell${record?.jodi?'':' unknown-result'}`}>{record?.jodi||'**'}</td>:(()=>{const open=splitPanel(record?.openPanel||record?.openResult);const close=splitPanel(record?.closePanel||record?.closeResult);return <Fragment key={index}>
+    {row.days.map((record,index)=>mode==='jodi'?<td key={index} className={jodiClassName(record)}>{record?.jodi||'**'}</td>:(()=>{const open=splitPanel(record?.openPanel||record?.openResult);const close=splitPanel(record?.closePanel||record?.closeResult);return <Fragment key={index}>
       <td className={`chart-panel-value${record?'':' unknown-result'}`}>{open.map((digit,digitIndex)=><span key={digitIndex}>{digit}</span>)}</td>
-      <td className={`daily-result jodi-cell${record?.jodi?'':' unknown-result'}`}>{record?.jodi||'**'}</td>
+      <td className={jodiClassName(record)}>{record?.jodi||'**'}</td>
       <td className={`chart-panel-value${record?'':' unknown-result'}`}>{close.map((digit,digitIndex)=><span key={digitIndex}>{digit}</span>)}</td>
     </Fragment>})())}
     </tr>)}</tbody>

@@ -27,15 +27,14 @@ Set `LIVE_RESULT_POLL_INTERVAL_MS` in the server `.env` file to configure the fe
 - `npm test` — Vitest and Supertest tests
 - `npm run test:watch` — watch tests
 - `npm run lint` — ESLint
-- `npm run seed` — clear and rebuild `Market` and `MarketChartData` using only the 14 configured markets, then fetch the current weekly DPBoss charts
+- `npm run seed` — sync the 14 configured markets and their DPBoss chart history without deleting existing chart records, then fetch the current weekly DPBoss charts
 - `npm run seed:weekly-charts` — fetch only the current weekly DPBoss charts for initial verification
 - `npm run seed:free-game-sections` — import the existing hardcoded Free Open Close cards once; skips seeding if any cards already exist
 
-`npm run seed` is destructive: it removes every existing `Market` and
-`MarketChartData` document before rebuilding the 14 configured markets. Matching
-market IDs and owner assignments are retained where possible; owner accounts
-for removed markets are disabled. The importer validates that DPBoss exposes all
-14 chart links before performing the reset.
+The market-chart importer preserves existing market IDs, owner assignments,
+and chart records. It updates or inserts fetched records and reports a failed
+sync if any configured market cannot be parsed or saved. The importer validates
+that DPBoss exposes all 14 configured market chart links before syncing.
 
 Configure deployments to run `npm run build` from the `server` directory before
 starting the server. This runs `scripts/fetchMarketChart.js` on each deployment
