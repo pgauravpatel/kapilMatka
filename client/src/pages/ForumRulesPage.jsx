@@ -130,7 +130,7 @@ export default function ForumRulesPage({ experts = false }) {
     <div className="page-wrap forum-page forum-rules-page">
       <section className="forum-hero forum-rules-hero">
         <div className="forum-hero-copy">
-          <span className="forum-brand-kicker">SATTA143 <span aria-hidden="true">•</span> KAPIL MATKA</span>
+          <span className="forum-brand-kicker">SATTA Guessing <span aria-hidden="true">•</span> KAPIL MATKA</span>
           <h1>{forumName} Rules</h1>
           <p>Read the posting rules before sharing in the community.</p>
         </div>

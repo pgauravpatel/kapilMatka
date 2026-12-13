@@ -1,0 +1,274 @@
+.social-marketing-layout {
+  display: flex;
+  min-height: 100svh;
+  flex-direction: column;
+}
+
+.social-marketing-banner {
+  display: flex;
+  min-height: 58px;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 8px 18px;
+  background: #f0f7f2;
+  color: #183728;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.social-marketing-banner-top {
+  border-bottom: 1px solid #d5e5d9;
+}
+
+.social-marketing-banner-bottom {
+  margin-top: auto;
+  border-top: 1px solid #d5e5d9;
+  background: #e8f4ec;
+}
+
+.footer-main .social-marketing-links {
+  margin-bottom: 12px;
+}
+
+.social-marketing-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 9px;
+}
+
+.marketing-channel-link {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 7px 13px;
+  border: 0;
+  border-radius: 4px;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  animation: channel-highlight 2.2s ease-in-out infinite;
+  transition: filter 150ms ease;
+}
+
+.marketing-channel-link:hover {
+  filter: brightness(0.92);
+}
+
+.marketing-channel-link:focus-visible {
+  outline: 3px solid #172e22;
+  outline-offset: 3px;
+}
+
+.marketing-channel-link[aria-disabled='true'] {
+  cursor: not-allowed;
+  filter: saturate(0.65);
+}
+
+.marketing-channel-icon {
+  width: 21px;
+  height: 21px;
+  flex: 0 0 auto;
+}
+
+.marketing-channel-icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+}
+
+.marketing-channel-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.marketing-channel-whatsapp {
+  background: #168b48;
+  --channel-color: #168b48;
+  --channel-glow: rgb(37 211 102 / 42%);
+}
+
+.marketing-channel-telegram {
+  background: #1479a8;
+  --channel-color: #1479a8;
+  --channel-glow: rgb(34 158 217 / 42%);
+}
+
+.social-marketing-floaters {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+}
+
+.social-marketing-floaters .marketing-channel-link.is-floating {
+  position: absolute;
+  bottom: 0;
+  width: min(150px, calc(50vw - 12px));
+  min-width: 0;
+  min-height: 42px;
+  gap: 7px;
+  padding: 6px 8px;
+  border: 2px solid rgb(255 255 255 / 90%);
+  border-radius: 4px;
+  box-shadow: 0 2px 9px rgb(0 0 0 / 28%);
+  background-image: linear-gradient(115deg, #ff315a 0%, #ffc928 35%, #f23e9e 68%, #ff315a 100%);
+  background-size: 280% 280%;
+  text-shadow: 0 1px 2px rgb(72 0 35 / 68%);
+  pointer-events: auto;
+  animation: social-channel-rise 18s linear infinite, floating-channel-colors 4s ease-in-out infinite;
+}
+
+.social-marketing-floaters .marketing-channel-icon.is-floating {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  padding: 4px;
+  border-radius: 50%;
+  color: #fff;
+}
+
+.social-marketing-floaters .marketing-channel-icon.is-floating svg {
+  width: 17px;
+  height: 17px;
+}
+
+.social-marketing-floaters .marketing-channel-whatsapp .marketing-channel-icon.is-floating {
+  background: #25d366;
+}
+
+.social-marketing-floaters .marketing-channel-telegram .marketing-channel-icon.is-floating {
+  background: #229ed9;
+}
+
+.social-marketing-floaters .marketing-channel-copy.is-floating {
+  min-width: 0;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  line-height: 1.05;
+  text-align: left;
+}
+
+.social-marketing-floaters .marketing-channel-hurry {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 10px;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.social-marketing-floaters .marketing-channel-hurry svg {
+  width: 12px;
+  height: 12px;
+  fill: currentColor;
+}
+
+.social-marketing-floaters .marketing-channel-whatsapp.is-floating {
+  left: max(8px, calc((100vw - 1126px) / 2 + 8px));
+}
+
+.social-marketing-floaters .marketing-channel-telegram.is-floating {
+  right: max(8px, calc((100vw - 1126px) / 2 + 8px));
+}
+
+.social-marketing-floaters .marketing-channel-telegram.is-floating {
+  animation-delay: -9s;
+}
+
+.social-marketing-floaters .marketing-channel-link.is-floating:hover,
+.social-marketing-floaters .marketing-channel-link.is-floating:focus-visible {
+  animation-play-state: paused;
+}
+
+@keyframes social-channel-rise {
+  from {
+    transform: translateY(82vh);
+  }
+  to {
+    transform: translateY(-110vh);
+  }
+}
+
+@keyframes channel-highlight {
+  0%, 100% {
+    background-color: var(--channel-color);
+    box-shadow: 0 2px 9px rgb(0 0 0 / 20%);
+  }
+  50% {
+    background-color: color-mix(in srgb, var(--channel-color), white 22%);
+    box-shadow: 0 0 0 4px var(--channel-glow), 0 3px 12px rgb(0 0 0 / 24%);
+  }
+}
+
+@keyframes floating-channel-colors {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@media (max-width: 560px) {
+  .social-marketing-banner {
+    flex-direction: column;
+    gap: 7px;
+    padding: 9px 12px;
+    font-size: 14px;
+  }
+
+  .social-marketing-banner .marketing-channel-link {
+    min-height: 36px;
+    padding: 6px 10px;
+    font-size: 13px;
+  }
+
+  .social-marketing-floaters .marketing-channel-link.is-floating {
+    width: min(144px, calc(50vw - 10px));
+    gap: 6px;
+    padding: 6px;
+  }
+
+  .social-marketing-floaters .marketing-channel-copy.is-floating {
+    font-size: 10px;
+  }
+
+  .social-marketing-floaters .marketing-channel-hurry {
+    font-size: 9px;
+  }
+
+  .social-marketing-floaters .marketing-channel-whatsapp.is-floating {
+    left: 6px;
+  }
+
+  .social-marketing-floaters .marketing-channel-telegram.is-floating {
+    right: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marketing-channel-link,
+  .social-marketing-floaters .marketing-channel-link.is-floating {
+    animation: none;
+    background-color: var(--channel-color);
+  }
+
+  .social-marketing-floaters .marketing-channel-whatsapp.is-floating {
+    bottom: 72px;
+  }
+
+  .social-marketing-floaters .marketing-channel-telegram.is-floating {
+    bottom: 16px;
+  }
+}

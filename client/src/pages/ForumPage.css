@@ -898,6 +898,118 @@
   color: #5e5680;
 }
 
+.forum-feed-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.forum-feed-toolbar a,
+.forum-feed-toolbar button {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 13px;
+  border: 1px solid #d5dce7;
+  border-radius: 7px;
+  background: #fff;
+  color: #263a4e;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.forum-feed-toolbar a:hover,
+.forum-feed-toolbar button:hover {
+  border-color: #087d77;
+  background: #effaf8;
+}
+
+.forum-feed-toolbar .forum-my-posts.is-active {
+  border-color: #087d77;
+  background: #087d77;
+  color: #fff;
+}
+
+.forum-feed-toolbar button:disabled {
+  cursor: wait;
+  opacity: .6;
+}
+
+.forum-post-scroll-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 9px;
+}
+
+.forum-post-scroll-actions button {
+  min-height: 34px;
+  padding: 6px 10px;
+  border: 1px solid #d9e2ef;
+  border-radius: 6px;
+  background: #f7f9fc;
+  color: #35556c;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.forum-post-scroll-actions button:hover {
+  border-color: #087d77;
+  background: #effaf8;
+  color: #075e59;
+}
+
+.forum-pagination {
+  display: flex;
+  justify-content: center;
+  margin: 20px 0 8px;
+}
+
+.forum-pagination .pagination {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.forum-pagination .pagination button {
+  min-width: 38px;
+  min-height: 38px;
+  padding: 6px 10px;
+  border: 1px solid #d5dce7;
+  border-radius: 6px;
+  background: #fff;
+  color: #263a4e;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.forum-pagination .pagination button.active {
+  border-color: #087d77;
+  background: #087d77;
+  color: #fff;
+}
+
+@media (max-width: 600px) {
+  .forum-feed-toolbar > * {
+    flex: 1 1 calc(50% - 8px);
+  }
+
+  .forum-post-scroll-actions button {
+    flex: 1;
+  }
+}
+
 .forum-page .forum-post-stats button {
   padding: 4px 8px;
   border-radius: 7px;
