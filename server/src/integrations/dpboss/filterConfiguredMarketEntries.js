@@ -14,11 +14,7 @@ function isConfiguredFinalAnkLine(line, configuredMarkets) {
   if (!match) return false;
 
   const marketName = normalizeMarketKey(match[1]);
-  if (configuredMarkets.has(marketName)) return true;
-
-  if (!marketName.endsWith('-morning')) return false;
-  const baseName = marketName.slice(0, -'-morning'.length);
-  return configuredMarkets.has(baseName) || configuredMarkets.has(`${baseName}-day`);
+  return configuredMarkets.has(marketName);
 }
 
 export function filterConfiguredMarketEntries(entries, markets) {
@@ -34,7 +30,7 @@ export function filterConfiguredMarketEntries(entries, markets) {
         .split(/\r?\n/)
         .filter(line => isConfiguredFinalAnkLine(line.trim(), configuredMarkets))
         .join('\n');
-      return [{ ...entry, result }];
+      return result ? [{ ...entry, result }] : [];
     }
 
     if (

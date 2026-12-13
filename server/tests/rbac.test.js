@@ -172,7 +172,7 @@ describe('RBAC authorization', () => {
   it('uses the saved admin Golden Ank in public live results', async () => {
     const entries = [
       { key: 'golden-ank', name: 'Golden Ank', result: '1-2-3-4' },
-      { key: 'final-ank', name: 'Final Ank', result: 'Kalyan Morning - 8\nUnconfigured Market - 9' },
+      { key: 'final-ank', name: 'Final Ank', result: 'Kalyan - 8\nUnconfigured Market - 9' },
     ];
     vi.spyOn(LiveResultSnapshot, 'findOne').mockReturnValue({
       lean: vi.fn().mockResolvedValue({ entries, goldenAnkOverride: '2-7-0-5', fetchedAt: new Date(), sourceUrl: 'https://source.example' }),
@@ -190,7 +190,7 @@ describe('RBAC authorization', () => {
     expect(response.status).toBe(200);
     expect(response.body.data.entries).toEqual([
       { key: 'golden-ank', name: 'Golden Ank', result: '2-7-0-5' },
-      { key: 'final-ank', name: 'Final Ank', result: 'Kalyan Morning - 8' },
+      { key: 'final-ank', name: 'Final Ank', result: 'Kalyan - 8' },
     ]);
   });
 

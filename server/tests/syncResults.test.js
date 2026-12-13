@@ -15,15 +15,27 @@ describe('market result Jodi updates', () => {
       { key: 'kalyan', name: 'Kalyan', result: '123-4' },
       { key: 'puna-bazar', name: 'Puna Bazar', result: '456-7' },
       { key: 'golden-ank', name: 'Golden Ank', result: '2-7-0-5' },
-      { key: 'final-ank', name: 'Final Ank', result: 'Kalyan Morning - 7\nPuna Bazar - 6' },
+      { key: 'final-ank', name: 'Final Ank', result: 'Kalyan Morning - 7\nKalyan - 8\nPuna Bazar - 6' },
     ];
 
-    expect(filterConfiguredMarketEntries(entries, [{ name: 'KALYAN', slug: 'kalyan' }]))
+    expect(filterConfiguredMarketEntries(entries, [
+      { name: 'KALYAN', slug: 'kalyan' },
+      { name: 'Puna Bazar', slug: 'puna-bazar' },
+    ]))
       .toEqual([
         entries[0],
+        entries[1],
         entries[2],
-        { ...entries[3], result: 'Kalyan Morning - 7' },
+        { ...entries[3], result: 'Kalyan - 8\nPuna Bazar - 6' },
       ]);
+  });
+
+  it('omits Final Ank when no line matches a configured market', () => {
+    const entries = [
+      { key: 'final-ank', name: 'Final Ank', result: 'Kalyan Morning - 7\nSridevi Morning - 6' },
+    ];
+
+    expect(filterConfiguredMarketEntries(entries, [{ name: 'Kalyan', slug: 'kalyan' }])).toEqual([]);
   });
 
   it('initializes Jodi from the open result and appends the close result to the same record', async () => {
