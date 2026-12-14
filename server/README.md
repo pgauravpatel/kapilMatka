@@ -36,6 +36,10 @@ and chart records. It updates or inserts fetched records and reports a failed
 sync if any configured market cannot be parsed or saved. The importer validates
 that DPBoss exposes all 14 configured market chart links before syncing.
 
+The running server also launches `scripts/fetchMarketChart.js` every day at
+8:00 AM `Asia/Kolkata`. Keep a single active server instance to avoid duplicate
+scheduled imports.
+
 Configure deployments to run `npm run build` from the `server` directory before
 starting the server. This runs `scripts/fetchMarketChart.js` on each deployment
 build and requires a reachable MongoDB instance during that build.
