@@ -5,6 +5,7 @@ import './MarketChartPage.css';
 
 const DAY_LABELS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const OPPOSITE_DIGITS={0:'5',1:'6',2:'7',3:'8',4:'9',5:'0'};
+const EMPTY_ROWS=[];
 
 function isoDate(date){return new Date(date).toISOString().slice(0,10)}
 function formatRangeDate(date){const d=new Date(date);const day=String(d.getUTCDate()).padStart(2,'0');const month=String(d.getUTCMonth()+1).padStart(2,'0');return `${day}/${month}/${d.getUTCFullYear()}`}
@@ -37,18 +38,21 @@ export default function MarketChartPage(){
  const mode=searchParams.get('mode')==='jodi'?'jodi':'both';
  const [showFullChart,setShowFullChart]=useState(false);
  const [reloadKey,setReloadKey]=useState(0);
- const [market,setMarket]=useState(null);const [rows,setRows]=useState([]);const [loading,setLoading]=useState(true);const [error,setError]=useState('');
+ const requestKey=`${marketSlug}:${mode}:${showFullChart?'full':'latest'}:${reloadKey}`;
+ const [chartState,setChartState]=useState({key:null,market:null,rows:[],error:''});
+ const activeChart=chartState.key===requestKey?chartState:null;
+ const market=activeChart?.market||null;const rows=activeChart?.rows||EMPTY_ROWS;const loading=!activeChart;const error=activeChart?.error||'';
  const bottomRef=useRef(null);
- const retryLoad=()=>{setError('');setLoading(true);setReloadKey(current=>current+1)};
+ const retryLoad=()=>setReloadKey(current=>current+1);
  useEffect(()=>{
   let active=true;
   const params={range:'all',displayMode:mode};
+  if(!showFullChart)params.limit=100;
   api.get(`/charts/${marketSlug}`,{params})
-   .then(res=>{if(active){setMarket(res.data.data.market);setRows(res.data.data.rows)}})
-   .catch(e=>{if(active){setError(apiError(e));setMarket(null);setRows([])}})
-   .finally(()=>{if(active)setLoading(false)});
+   .then(res=>{if(active)setChartState({key:requestKey,market:res.data.data.market,rows:res.data.data.rows,error:''})})
+   .catch(e=>{if(active)setChartState({key:requestKey,market:null,rows:[],error:apiError(e)})});
   return()=>{active=false};
- },[marketSlug,showFullChart,reloadKey,mode]);
+  },[marketSlug,showFullChart,reloadKey,mode,requestKey]);
 
  const weeklyRows=useMemo(()=>{
   const grouped=new Map();
@@ -58,7 +62,7 @@ export default function MarketChartPage(){
    const recordDate=isoDate(record.date);
   for(let i=0;i<7;i+=1){if(isoDate(addDays(mondayOf(record.date),i))===recordDate){grouped.get(week)[i]=record;break}}
   });
-  return [...grouped.entries()].sort((a,b)=>new Date(b[0])-new Date(a[0])).map(([week,days])=>{
+  return [...grouped.entries()].sort((a,b)=>new Date(a[0])-new Date(b[0])).map(([week,days])=>{
   const monday=new Date(week);const sunday=addDays(monday,6);
   return {week:`${formatRangeDate(monday)}\nto\n${formatRangeDate(sunday)}`,days};
   });
@@ -76,14 +80,17 @@ export default function MarketChartPage(){
   </header>
   <div className="market-chart-actions">
    <button className="secondary-btn" type="button" onClick={()=>bottomRef.current?.scrollIntoView({behavior:'smooth',block:'end'})}>Go to Bottom</button>
-  <button className="primary-btn" type="button" disabled={loading||(showFullChart&&!error)} onClick={()=>{if(showFullChart)retryLoad();else{setError('');setLoading(true);setShowFullChart(true)}}}>{loading&&showFullChart?'Loading Full Chart...':'View Full Chart'}</button>
+  <button className="primary-btn" type="button" disabled={loading||(showFullChart&&!error)} onClick={()=>{if(showFullChart)retryLoad();else setShowFullChart(true)}}>{loading&&showFullChart?'Loading Full Chart...':'View Full Chart'}</button>
   </div>
   <p className="market-chart-range-note">{showFullChart?'Showing all available chart history.':'Showing the latest 100 chart rows. Select View Full Chart to see all available history.'}</p>
   <div className="chart-table-wrap weekly-chart market-chart-table-wrap">
   <table className={`chart-table market-record-table${mode==='jodi'?' jodi-only-chart':''}`}>
    <colgroup><col className="market-date-column"/>{DAY_LABELS.flatMap(day=>Array.from({length:mode==='jodi'?1:3},(_,index)=><col key={`${day}-${index}`}/>))}</colgroup>
    <thead><tr><th className="market-date-heading">Date</th>{DAY_LABELS.map(day=><th key={day} colSpan={mode==='jodi'?1:3}>{day}</th>)}</tr></thead>
-    <tbody>{displayedWeeklyRows.map(row=><tr key={row.week}>
+    <tbody aria-busy={loading}>{loading?Array.from({length:8},(_,rowIndex)=><tr className="market-chart-skeleton-row" key={`skeleton-${rowIndex}`} aria-hidden="true">
+     <td className="week-range"><span className="market-chart-skeleton market-chart-skeleton-date"/></td>
+     {DAY_LABELS.flatMap((day,dayIndex)=>Array.from({length:mode==='jodi'?1:3},(_,cellIndex)=><td key={`${day}-${dayIndex}-${cellIndex}`}><span className="market-chart-skeleton"/></td>))}
+    </tr>):displayedWeeklyRows.map(row=><tr key={row.week}>
      <td className="week-range">{row.week.split('\n').map((part,index)=><span key={index}>{part}</span>)}</td>
     {row.days.map((record,index)=>mode==='jodi'?<td key={index} className={jodiClassName(record)}>{record?.jodi||'**'}</td>:(()=>{const open=splitPanel(record?.openPanel||record?.openResult);const close=splitPanel(record?.closePanel||record?.closeResult);return <Fragment key={index}>
       <td className={`chart-panel-value${record?'':' unknown-result'}`}>{open.map((digit,digitIndex)=><span key={digitIndex}>{digit}</span>)}</td>

@@ -177,6 +177,33 @@
   height: 1px;
 }
 
+.market-chart-skeleton {
+  display: block;
+  height: 32px;
+  margin: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #e5e7eb 25%, #f5f6f7 50%, #e5e7eb 75%);
+  background-size: 200% 100%;
+  animation: market-chart-shimmer 1.2s ease-in-out infinite;
+}
+
+.market-chart-skeleton-date {
+  height: 36px;
+  margin: 3px 1px;
+}
+
+@keyframes market-chart-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .market-chart-skeleton {
+    animation: none;
+  }
+}
+
 @media (max-width: 640px) {
   .market-chart-page {
     padding: 4px;

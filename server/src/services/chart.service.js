@@ -34,8 +34,34 @@ export async function getMarketChart(marketSlug, query = {}) {
     ];
   }
 
-  const records = await MarketChartData.collection.find(filter).toArray();
-  records.sort((a, b) => new Date(b.resultDate) - new Date(a.resultDate));
+  const projection = {
+    _id: 0,
+    resultDate: 1,
+    openResult: 1,
+    closeResult: 1,
+    jodi: 1,
+    openPanel: 1,
+    closePanel: 1,
+  };
+  let records;
+  if (query.limit) {
+    const [dateRecords, stringDateRecords] = await Promise.all([
+      MarketChartData.collection.find({ ...filter, resultDate: { $type: 'date' } }, { projection })
+      .sort({ resultDate: -1 })
+      .limit(query.limit)
+      .toArray(),
+      MarketChartData.collection.find({ ...filter, resultDate: { $type: 'string' } }, { projection })
+      .sort({ resultDate: -1 })
+      .limit(query.limit)
+      .toArray(),
+    ]);
+    records = [...dateRecords, ...stringDateRecords]
+      .sort((a, b) => new Date(b.resultDate) - new Date(a.resultDate))
+      .slice(0, query.limit);
+  } else {
+    records = await MarketChartData.collection.find(filter, { projection }).toArray();
+    records.sort((a, b) => new Date(b.resultDate) - new Date(a.resultDate));
+  }
 
   const rows = records.map(record => displayMode === 'jodi'
     ? { date: new Date(record.resultDate), jodi: record.jodi }

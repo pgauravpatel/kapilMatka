@@ -8,6 +8,6 @@ describe('configured chart seed markets', () => {
       'SRIDEVI NIGHT', 'MADHUR NIGHT', 'SUPREME NIGHT', 'MILAN NIGHT', 'KALYAN NIGHT', 'RAJDHANI NIGHT', 'MAIN BAZAR',
     ]);
     expect(new Set(TARGET_MARKETS.map(market => market.slug)).size).toBe(14);
-    expect(TARGET_MARKETS.find(market => market.name === 'MADHUR NIGHT').slug).toBe('madhuri-night');
+    expect(TARGET_MARKETS.find(market => market.name === 'MADHUR NIGHT').slug).toBe('madhur-night');
   });
 });

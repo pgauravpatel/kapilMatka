@@ -14,6 +14,7 @@ const schema = z.object({
       endDate: z.string().optional(),
       range: z.enum(["7", "30", "90", "custom", "all"]).optional(),
       displayMode: z.enum(["jodi", "both"]).optional(),
+      limit: z.coerce.number().int().min(1).max(1000).optional(),
     })
     .passthrough(),
   body: z.object({}).passthrough().optional(),
