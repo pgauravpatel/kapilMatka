@@ -23,6 +23,20 @@ describe('weekly DPBoss charts', () => {
     ]);
   });
 
+  it('parses the current DPBoss weekly chart headings and nested blocks', () => {
+    const currentSource = `<main>
+      <section><div><h4>DPBOSS Weekly Patti &amp;amp; Panel Chart (14-12-2026 To 20-12-2026)</h4><div><p>1=&gt;489-560-579-245</p></div></div></section>
+      <section><div><h4>DPBOSS Weekly Open To Close Ank Line (14-12-2026 To 20-12-2026)</h4><div><p>Mon. 1-6-5-0</p></div></div></section>
+      <section><div><h4>DPBOSS Weekly Jodi Chart (14-12-2026 To 20-12-2026)</h4><div><p>02 07 52 57</p></div></div></section>
+    </main>`;
+
+    expect(parseWeeklyCharts(currentSource)).toEqual([
+      { type: 'weekly-patti', title: 'Weekly Patti & Panel Chart (14-12-2026 To 20-12-2026)', lines: ['1=>489-560-579-245'] },
+      { type: 'weekly-line', title: 'Weekly Open To Close Ank Line (14-12-2026 To 20-12-2026)', lines: ['Mon. 1-6-5-0'] },
+      { type: 'weekly-jodi', title: 'Weekly Jodi Chart (14-12-2026 To 20-12-2026)', lines: ['02 07 52 57'] },
+    ]);
+  });
+
   it('requires all weekly chart blocks before replacing the saved snapshot', () => {
     expect(() => parseWeeklyCharts('<div class="sun-col"><div><h4>Weekly Jodi Chart</h4><p>11</p></div></div>')).toThrow(/all three complete weekly charts/);
   });
