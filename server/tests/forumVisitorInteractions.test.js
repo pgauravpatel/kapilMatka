@@ -61,6 +61,16 @@ describe.each([
     });
     expect(response.body.data.comment.displayName).toBe('Visitor');
   });
+    it('allows the visitor ID header in browser CORS preflight requests', async () => {
+      const response = await request(app)
+        .options('/api/guessing-forum')
+        .set('Origin', 'http://localhost:5173')
+        .set('Access-Control-Request-Method', 'GET')
+        .set('Access-Control-Request-Headers', 'x-forum-visitor-id');
+
+      expect(response.status).toBe(204);
+      expect(response.headers['access-control-allow-headers']).toContain('X-Forum-Visitor-Id');
+    });
 });
 
 it('rejects anonymous likes without a valid visitor ID', async () => {
