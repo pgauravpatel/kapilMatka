@@ -65,6 +65,52 @@
   font-weight: 800;
 }
 
+.market-chart-footer-result {
+  display: flex;
+  min-height: 84px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin: 12px 0 0;
+  border: 2px solid #e11d48;
+  border-radius: 12px;
+  background: #fffbe4;
+  color: #172554;
+}
+
+.market-chart-footer-result strong {
+  font-size: 20px;
+}
+
+.market-chart-footer-result span {
+  color: #8b1e54;
+  font-size: 25px;
+  font-weight: 800;
+}
+
+.market-chart-footer-actions {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 0 12px;
+}
+
+.market-chart-footer-actions .secondary-btn {
+  min-height: 34px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: #54228a;
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.market-chart-footer-actions .secondary-btn:disabled {
+  opacity: 0.6;
+}
+
 .market-chart-actions {
   display: flex;
   justify-content: center;
@@ -155,8 +201,11 @@
 
 .weekly-chart.market-chart-table-wrap .market-record-table .jodi-cell {
   height: 46px;
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 800;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: keep-all;
 }
 
 .market-record-table .unknown-result {
@@ -165,6 +214,11 @@
 
 .market-record-table .jodi-cell.opposite-jodi {
   color: #d72628 !important;
+}
+
+.market-record-table .future-result {
+  color: #555 !important;
+  font-size: 15px;
 }
 
 .market-chart-empty {
@@ -229,6 +283,19 @@
     font-size: 18px;
   }
 
+  .market-chart-footer-result span {
+    font-size: 22px;
+  }
+
+  .market-chart-footer-actions {
+    gap: 5px;
+  }
+
+  .market-chart-footer-actions .secondary-btn {
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+
   .market-chart-actions {
     gap: 6px;
   }
@@ -247,10 +314,14 @@
     font-size: 7px;
   }
 
-  .market-record-table .chart-panel-value,
+  .market-record-table .chart-panel-value {
+    height: 38px;
+    font-size: 12px;
+  }
+
   .weekly-chart.market-chart-table-wrap .market-record-table .jodi-cell {
     height: 38px;
-    font-size: 9px;
+    font-size: 14px;
   }
 
   .market-record-table .chart-panel-value span {
@@ -267,8 +338,11 @@
     font-size: 6px;
   }
 
-  .market-record-table .chart-panel-value,
+  .market-record-table .chart-panel-value {
+    font-size: 10px;
+  }
+
   .weekly-chart.market-chart-table-wrap .market-record-table .jodi-cell {
-    font-size: 8px;
+    font-size: 12px;
   }
 }

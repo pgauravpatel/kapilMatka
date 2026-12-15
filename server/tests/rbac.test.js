@@ -38,6 +38,32 @@ function tokenFor(role, id = new mongoose.Types.ObjectId().toString()) {
 afterEach(() => vi.restoreAllMocks());
 
 describe('RBAC authorization', () => {
+  it('returns global total and active user counts alongside a filtered page', async () => {
+    const token = tokenFor('admin');
+    vi.spyOn(User, 'find').mockReturnValue({
+      select: () => ({
+        sort: () => ({
+          skip: () => ({
+            limit: () => ({ lean: vi.fn().mockResolvedValue([{ username: 'alice' }]) }),
+          }),
+        }),
+      }),
+    });
+    vi.spyOn(User, 'countDocuments').mockImplementation(filter => {
+      if (filter.status === 'active') return Promise.resolve(7);
+      if (filter.$or) return Promise.resolve(1);
+      return Promise.resolve(24);
+    });
+
+    const response = await request(app)
+      .get('/api/admin/users?search=alice&page=2&limit=1')
+      .set('Authorization', `Bearer ${token}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.counts).toEqual({ total: 24, active: 7 });
+    expect(response.body.data.pagination).toMatchObject({ page: 2, limit: 1, total: 1 });
+  });
+
   it('allows Experts and admins to post in Experts Forum, but denies Normal Users and Market Owners', async () => {
     const authorize = requireExpertPermission();
     const check = role => new Promise(resolve => {

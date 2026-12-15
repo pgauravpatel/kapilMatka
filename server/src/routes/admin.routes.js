@@ -50,11 +50,21 @@ router.get('/users', async (req, res, next) => {
     const filter = search
       ? { $or: ['username', 'email', 'mobile'].map(field => ({ [field]: new RegExp(escapeRegex(search), 'i') })) }
       : {};
-    const [users, total] = await Promise.all([
+    const globalTotalQuery = search ? User.countDocuments({}) : null;
+    const [users, total, globalTotal, active] = await Promise.all([
       User.find(filter).select('-passwordHash').sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
       User.countDocuments(filter),
+      globalTotalQuery || Promise.resolve(null),
+      User.countDocuments({ status: 'active' }),
     ]);
-    res.json({ success: true, data: { users, pagination: { page, limit, total, pages: Math.ceil(total / limit) } } });
+    res.json({
+      success: true,
+      data: {
+        users,
+        counts: { total: globalTotal ?? total, active },
+        pagination: { page, limit, total, pages: Math.ceil(total / limit) },
+      },
+    });
   } catch (error) {
     next(error);
   }

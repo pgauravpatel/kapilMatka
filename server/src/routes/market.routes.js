@@ -100,6 +100,7 @@ router.get("/", authenticateOptional, async (req, res, next) => {
           name: m.name,
           openTime: m.openTime,
           closeTime: m.closeTime,
+          resultDays: m.resultDays ?? 7,
           isActive: m.isActive,
           isHighlighted: m.isHighlighted || false,
           highlightDetails: sanitizeMarketHighlightContent(m.highlightDetails).html,
@@ -170,9 +171,11 @@ router.post("/", authenticate, adminOnly, async (req, res, next) => {
     const body = req.body || {};
     const name = String(body.name || "").trim();
     const slug = String(body.slug || "").trim().toLowerCase();
+    const resultDays = Number(body.resultDays ?? 7);
     const ownerFields = validateOwner(body.owner);
     if (name.length < 2 || name.length > 100) throw fail(400, "VALIDATION_ERROR", "Market name must be 2 to 100 characters");
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 100) throw fail(400, "VALIDATION_ERROR", "Enter a valid market slug");
+    if (![5, 6, 7].includes(resultDays)) throw fail(400, "VALIDATION_ERROR", "Result days must be 5, 6, or 7");
     if (await User.exists({ $or: [{ username: ownerFields.username }, { email: ownerFields.email }, { mobile: ownerFields.mobile }] })) {
       throw fail(409, "DUPLICATE_ACCOUNT", "Owner username, mobile, or email is already registered");
     }
@@ -182,6 +185,7 @@ router.post("/", authenticate, adminOnly, async (req, res, next) => {
       slug,
       openTime: body.openTime || undefined,
       closeTime: body.closeTime || undefined,
+      resultDays,
       displayOrder: Number.isFinite(Number(body.displayOrder)) ? Number(body.displayOrder) : 0,
     });
     owner = await User.create({
@@ -227,7 +231,7 @@ router.patch("/:id", authenticate, adminOnly, async (req, res, next) => {
   try {
     const body = req.body || {};
     if (!mongoose.isValidObjectId(req.params.id)) throw fail(400, "INVALID_OBJECT_ID", "Invalid market ID");
-    const allowed = ["name", "openTime", "closeTime", "displayOrder", "isActive", "isHighlighted", "highlightDetails"];
+    const allowed = ["name", "openTime", "closeTime", "resultDays", "displayOrder", "isActive", "isHighlighted", "highlightDetails"];
     if (Object.keys(body).some(key => !allowed.includes(key))) throw fail(400, "VALIDATION_ERROR", "Unsupported market field");
     const market = await Market.findById(req.params.id);
     if (!market) throw fail(404, "MARKET_NOT_FOUND", "Market not found");
@@ -238,6 +242,11 @@ router.patch("/:id", authenticate, adminOnly, async (req, res, next) => {
     }
     for (const field of ["openTime", "closeTime"]) {
       if (body[field] !== undefined) market[field] = String(body[field]).trim();
+    }
+    if (body.resultDays !== undefined) {
+      const resultDays = Number(body.resultDays);
+      if (![5, 6, 7].includes(resultDays)) throw fail(400, "VALIDATION_ERROR", "Result days must be 5, 6, or 7");
+      market.resultDays = resultDays;
     }
     if (body.displayOrder !== undefined) {
       if (!Number.isFinite(Number(body.displayOrder))) throw fail(400, "VALIDATION_ERROR", "displayOrder must be numeric");

@@ -38,6 +38,15 @@ describe('market result Jodi updates', () => {
     expect(filterConfiguredMarketEntries(entries, [{ name: 'Kalyan', slug: 'kalyan' }])).toEqual([]);
   });
 
+  it('keeps Madhur markets distinct from similarly named Madhuri markets', () => {
+    const entries = [
+      { key: 'madhur-day', name: 'Madhur Day', result: '123-4' },
+      { key: 'madhuri-day', name: 'Madhuri Day', result: '456-7' },
+    ];
+
+    expect(filterConfiguredMarketEntries(entries, [{ name: 'Madhur Day', slug: 'madhur-day' }])).toEqual([entries[0]]);
+  });
+
   it('initializes Jodi from the open result and appends the close result to the same record', async () => {
     const market = { _id: new mongoose.Types.ObjectId() };
     const resultDate = new Date('2026-11-24T00:00:00.000Z');

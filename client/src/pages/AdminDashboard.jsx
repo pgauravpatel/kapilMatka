@@ -9,7 +9,7 @@ const RichTextEditor = lazy(() => import('../components/common/RichTextEditor'))
 const blankAdmin = { username: '', email: '', mobile: '', password: '' };
 const blankFreeGame = { date: '', title: '', notice: '', label: 'OPEN TO CLOSE', rowsText: '' };
 const blankMarket = {
-  name: '', slug: '', openTime: '', closeTime: '',
+  name: '', slug: '', openTime: '', closeTime: '', resultDays: 7,
   owner: { username: '', email: '', mobile: '', password: '' },
 };
 
@@ -17,6 +17,7 @@ export default function AdminDashboard() {
   const { user } = useAuth();
   const [searchParams] = useSearchParams();
   const [users, setUsers] = useState([]);
+  const [userCounts, setUserCounts] = useState({ total: 0, active: 0 });
   const [admins, setAdmins] = useState([]);
   const [markets, setMarkets] = useState([]);
   const [userPage, setUserPage] = useState(1);
@@ -63,6 +64,7 @@ export default function AdminDashboard() {
       const errors = [];
       if (usersResult.status === 'fulfilled') {
         setUsers(usersResult.value.data.data.users || []);
+        setUserCounts(usersResult.value.data.data.counts || { total: 0, active: 0 });
         setUserPages(usersResult.value.data.data.pagination?.pages || 1);
       } else errors.push(apiError(usersResult.reason));
       if (marketsResult.status === 'fulfilled') {
@@ -450,6 +452,10 @@ export default function AdminDashboard() {
       {activeTab === 'users' && <div className="admin-tab-content">
       <section className="panel">
         <h2>User and Permission Management</h2>
+        <div className="admin-user-counts" aria-label="User account counts">
+          <div><span>Total Users</span><strong>{userCounts.total}</strong></div>
+          <div><span>Active Users</span><strong>{userCounts.active}</strong></div>
+        </div>
         <input className="input" placeholder="Search username, email, or mobile" value={search} onChange={event => { setSearch(event.target.value); setUserPage(1); }} />
         <div className="chart-table-wrap">
           <table className="chart-table">
@@ -520,6 +526,13 @@ export default function AdminDashboard() {
           <input className="input" placeholder="Market slug (e.g. kalyan-morning)" value={marketForm.slug} onChange={event => setMarketForm({ ...marketForm, slug: event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '') })} required />
           <input className="input" placeholder="Open time (optional)" value={marketForm.openTime} onChange={event => setMarketForm({ ...marketForm, openTime: event.target.value })} />
           <input className="input" placeholder="Close time (optional)" value={marketForm.closeTime} onChange={event => setMarketForm({ ...marketForm, closeTime: event.target.value })} />
+          <label className="market-result-days-field">Result days per week
+            <select className="input" value={marketForm.resultDays} onChange={event => setMarketForm({ ...marketForm, resultDays: Number(event.target.value) })}>
+              <option value={7}>Monday-Sunday (7 days)</option>
+              <option value={6}>Monday-Saturday (6 days)</option>
+              <option value={5}>Monday-Friday (5 days)</option>
+            </select>
+          </label>
           <h3>Market Owner login</h3>
           <input className="input" placeholder="Owner username" autoComplete="off" value={marketForm.owner.username} onChange={event => setOwnerField('username', event.target.value)} required minLength={3} maxLength={30} />
           <input className="input" placeholder="Owner email" type="email" autoComplete="off" value={marketForm.owner.email} onChange={event => setOwnerField('email', event.target.value)} required />
@@ -533,10 +546,10 @@ export default function AdminDashboard() {
         <h2>Markets</h2>
         <div className="chart-table-wrap">
           <table className="chart-table">
-            <thead><tr><th>Market</th><th>Slug</th><th>Market Owner</th><th>Status</th><th>Highlight</th><th>Extra Details</th><th>Action</th></tr></thead>
+            <thead><tr><th>Market</th><th>Slug</th><th>Result Days</th><th>Market Owner</th><th>Status</th><th>Highlight</th><th>Extra Details</th><th>Action</th></tr></thead>
             <tbody>{markets.map(market => <Fragment key={market._id}>
               <tr>
-                <td>{market.name}</td><td>{market.slug}</td><td>{market.owner?.username || 'Unassigned'}</td><td>{market.isActive ? 'Active' : 'Inactive'}</td>
+                <td>{market.name}</td><td>{market.slug}</td><td>{market.resultDays || 7} days</td><td>{market.owner?.username || 'Unassigned'}</td><td>{market.isActive ? 'Active' : 'Inactive'}</td>
                 <td><label className="market-highlight-toggle" aria-label={`Highlight ${market.name} result row`}>
                   <input type="checkbox" checked={!!market.isHighlighted} disabled={savingHighlightToggle === market._id} onChange={event => toggleMarketHighlight(market, event.target.checked)} />
                   <span aria-hidden="true" />
@@ -546,7 +559,7 @@ export default function AdminDashboard() {
                   ? <button className="secondary-btn" onClick={() => deactivateMarket(market)}>Deactivate</button>
                   : <button className="secondary-btn" onClick={() => setMarketActive(market, true)}>Activate</button>}</td>
               </tr>
-              {editingMarketHighlight === market._id && <tr><td colSpan={7}>
+              {editingMarketHighlight === market._id && <tr><td colSpan={8}>
                 <form className="market-highlight-form" onSubmit={event => saveMarketHighlight(event, market)}>
                   <h3>{market.name} extra details</h3>
                   <Suspense fallback={<div className="rich-text-editor-loading">Loading editor...</div>}>

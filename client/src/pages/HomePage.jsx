@@ -411,10 +411,8 @@ export default function HomePage() {
         )}
         {markets.map((m, index) => {
           const r = m.result;
-          const schedule =
-            m.schedule ||
-            m.days ||
-            (m.slug === "time-bazar" ? "Mon-Sat" : "Daily");
+          const resultDays = [5, 6, 7].includes(Number(m.resultDays)) ? Number(m.resultDays) : 7;
+          const schedule = m.schedule || m.days || `Mon-${['Fri', 'Sat', 'Sun'][resultDays - 5]}`;
           return (
             <Fragment key={m.slug}>
             {index === Math.ceil(markets.length / 2) && (

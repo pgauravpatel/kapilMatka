@@ -11,6 +11,7 @@ function isoDate(date){return new Date(date).toISOString().slice(0,10)}
 function formatRangeDate(date){const d=new Date(date);const day=String(d.getUTCDate()).padStart(2,'0');const month=String(d.getUTCMonth()+1).padStart(2,'0');return `${day}/${month}/${d.getUTCFullYear()}`}
 function mondayOf(date){const d=new Date(date);d.setUTCHours(0,0,0,0);const day=d.getUTCDay();d.setUTCDate(d.getUTCDate()-((day+6)%7));return d}
 function addDays(date,count){const d=new Date(date);d.setUTCDate(d.getUTCDate()+count);return d}
+function indiaToday(){const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const dateParts=Object.fromEntries(parts.map(({type,value})=>[type,value]));return `${dateParts.year}-${dateParts.month}-${dateParts.day}`}
 function isHighlightedJodi(value){
   if(!/^\d{2}$/.test(value||''))return false;
   const [first,second]=value;
@@ -42,6 +43,10 @@ export default function MarketChartPage(){
  const [chartState,setChartState]=useState({key:null,market:null,rows:[],error:''});
  const activeChart=chartState.key===requestKey?chartState:null;
  const market=activeChart?.market||null;const rows=activeChart?.rows||EMPTY_ROWS;const loading=!activeChart;const error=activeChart?.error||'';
+ const resultDays=[5,6,7].includes(Number(market?.resultDays))?Number(market.resultDays):7;
+ const visibleDays=DAY_LABELS.slice(0,resultDays);
+ const dayColumnWidth=85/resultDays;
+ const todayIndia=indiaToday();
  const bottomRef=useRef(null);
  const retryLoad=()=>setReloadKey(current=>current+1);
  useEffect(()=>{
@@ -63,10 +68,10 @@ export default function MarketChartPage(){
   for(let i=0;i<7;i+=1){if(isoDate(addDays(mondayOf(record.date),i))===recordDate){grouped.get(week)[i]=record;break}}
   });
   return [...grouped.entries()].sort((a,b)=>new Date(a[0])-new Date(b[0])).map(([week,days])=>{
-  const monday=new Date(week);const sunday=addDays(monday,6);
-  return {week:`${formatRangeDate(monday)}\nto\n${formatRangeDate(sunday)}`,days};
+  const monday=new Date(week);const lastScheduledDay=addDays(monday,resultDays-1);
+  return {week:`${formatRangeDate(monday)}\nto\n${formatRangeDate(lastScheduledDay)}`,days:days.slice(0,resultDays).map((record,index)=>({record,date:addDays(monday,index)}))};
   });
- },[rows]);
+ },[rows,resultDays]);
  const displayedWeeklyRows=showFullChart?weeklyRows:weeklyRows.slice(0,100);
 
  return <main className="page-wrap market-chart-page">
@@ -85,22 +90,40 @@ export default function MarketChartPage(){
   <p className="market-chart-range-note">{showFullChart?'Showing all available chart history.':'Showing the latest 100 chart rows. Select View Full Chart to see all available history.'}</p>
   <div className="chart-table-wrap weekly-chart market-chart-table-wrap">
   <table className={`chart-table market-record-table${mode==='jodi'?' jodi-only-chart':''}`}>
-   <colgroup><col className="market-date-column"/>{DAY_LABELS.flatMap(day=>Array.from({length:mode==='jodi'?1:3},(_,index)=><col key={`${day}-${index}`}/>))}</colgroup>
-   <thead><tr><th className="market-date-heading">Date</th>{DAY_LABELS.map(day=><th key={day} colSpan={mode==='jodi'?1:3}>{day}</th>)}</tr></thead>
+   <colgroup><col className="market-date-column"/>{visibleDays.flatMap(day=>mode==='jodi'
+    ? <col key={day} style={{width:`${dayColumnWidth}%`}}/>
+    : [
+      <col key={`${day}-open`} style={{width:`${dayColumnWidth*0.25}%`}}/>,
+      <col key={`${day}-jodi`} style={{width:`${dayColumnWidth*0.5}%`}}/>,
+      <col key={`${day}-close`} style={{width:`${dayColumnWidth*0.25}%`}}/>,
+    ])}</colgroup>
+   <thead><tr><th className="market-date-heading">Date</th>{visibleDays.map(day=><th key={day} colSpan={mode==='jodi'?1:3}>{day}</th>)}</tr></thead>
     <tbody aria-busy={loading}>{loading?Array.from({length:8},(_,rowIndex)=><tr className="market-chart-skeleton-row" key={`skeleton-${rowIndex}`} aria-hidden="true">
      <td className="week-range"><span className="market-chart-skeleton market-chart-skeleton-date"/></td>
-     {DAY_LABELS.flatMap((day,dayIndex)=>Array.from({length:mode==='jodi'?1:3},(_,cellIndex)=><td key={`${day}-${dayIndex}-${cellIndex}`}><span className="market-chart-skeleton"/></td>))}
+     {visibleDays.flatMap((day,dayIndex)=>Array.from({length:mode==='jodi'?1:3},(_,cellIndex)=><td key={`${day}-${dayIndex}-${cellIndex}`}><span className="market-chart-skeleton"/></td>))}
     </tr>):displayedWeeklyRows.map(row=><tr key={row.week}>
      <td className="week-range">{row.week.split('\n').map((part,index)=><span key={index}>{part}</span>)}</td>
-    {row.days.map((record,index)=>mode==='jodi'?<td key={index} className={jodiClassName(record)}>{record?.jodi||'**'}</td>:(()=>{const open=splitPanel(record?.openPanel||record?.openResult);const close=splitPanel(record?.closePanel||record?.closeResult);return <Fragment key={index}>
-      <td className={`chart-panel-value${record?'':' unknown-result'}`}>{open.map((digit,digitIndex)=><span key={digitIndex}>{digit}</span>)}</td>
-      <td className={jodiClassName(record)}>{record?.jodi||'**'}</td>
-      <td className={`chart-panel-value${record?'':' unknown-result'}`}>{close.map((digit,digitIndex)=><span key={digitIndex}>{digit}</span>)}</td>
-    </Fragment>})())}
+    {row.days.map(({record,date},index)=>{
+      const future=isoDate(date)>todayIndia;
+      if(mode==='jodi')return <td key={index} className={`${jodiClassName(record)}${future?' future-result':''}`}>{record?.jodi||(future?'-':'**')}</td>;
+      const open=splitPanel(record?.openPanel||record?.openResult);
+      const close=splitPanel(record?.closePanel||record?.closeResult);
+      return <Fragment key={index}>
+       <td className={`chart-panel-value${record?'':' unknown-result'}${future?' future-result':''}`}>{future?'-':open.map((digit,digitIndex)=><span key={digitIndex}>{digit}</span>)}</td>
+       <td className={`${jodiClassName(record)}${future?' future-result':''}`}>{record?.jodi||(future?'-':'**')}</td>
+       <td className={`chart-panel-value${record?'':' unknown-result'}${future?' future-result':''}`}>{future?'-':close.map((digit,digitIndex)=><span key={digitIndex}>{digit}</span>)}</td>
+      </Fragment>;
+    })}
     </tr>)}</tbody>
    </table>
    {!loading&&!error&&weeklyRows.length===0&&<p className="market-chart-empty">No chart data is available for this market.</p>}
   </div>
+  {!loading&&!error&&<div className="market-chart-footer-result"><strong>{market?.name?.toUpperCase()}</strong><span>{formatResult(rows[0],mode)}</span></div>}
+  <nav className="market-chart-footer-actions" aria-label="Chart page actions">
+   <button className="secondary-btn" type="button" onClick={retryLoad} disabled={loading}>↻ Refresh</button>
+   <Link className="secondary-btn" to="/">⌂ Home</Link>
+   <button className="secondary-btn" type="button" onClick={()=>window.scrollTo({top:0,behavior:'smooth'})}>▲ Go to Top</button>
+  </nav>
   <div ref={bottomRef} className="market-chart-bottom" aria-hidden="true"/>
  </main>
 }

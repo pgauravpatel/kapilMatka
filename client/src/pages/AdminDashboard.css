@@ -1,3 +1,44 @@
+.admin-user-counts {
+  display: flex;
+  gap: 12px;
+  margin: 0 0 14px;
+}
+
+.admin-user-counts > div {
+  display: flex;
+  min-width: 150px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 10px 12px;
+  border: 1px solid #d5dce3;
+  border-radius: 6px;
+  background: #f7f9fb;
+}
+
+.admin-user-counts span {
+  color: #374151;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.admin-user-counts strong {
+  color: #14532d;
+  font-size: 20px;
+}
+
+@media (max-width: 480px) {
+  .admin-user-counts > div {
+    min-width: 0;
+    flex: 1;
+    gap: 8px;
+    padding: 9px;
+  }
+
+  .admin-user-counts span {
+    font-size: 12px;
+  }
+}
 .admin-form {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));

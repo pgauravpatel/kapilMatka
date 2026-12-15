@@ -12,6 +12,7 @@ const schema = new mongoose.Schema(
     },
     openTime: String,
     closeTime: String,
+    resultDays: { type: Number, enum: [5, 6, 7], default: 7 },
     timezone: { type: String, default: "Asia/Kolkata" },
     isActive: { type: Boolean, default: true, index: true },
     displayOrder: { type: Number, default: 0 },

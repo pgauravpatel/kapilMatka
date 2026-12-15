@@ -6,6 +6,7 @@ import dotenv from 'dotenv';
 
 import Market from '../src/models/Market.js';
 import MarketChartData from '../src/models/MarketChartData.js';
+import User from '../src/models/User.js';
 import { TARGET_MARKETS } from '../src/data/targetMarkets.js';
 import { DPBOSS_SOURCE_URL } from '../src/integrations/dpboss/source.js';
 import { parseMarketChart } from '../src/integrations/dpboss/parseMarketChart.js';
@@ -149,6 +150,24 @@ async function syncMarkets(markets) {
       upsert: true,
     },
   })), { ordered: true });
+
+  const obsoleteMarkets = await Market.find({
+    slug: { $in: ['madhuri-day', 'madhuri-night'] },
+    isActive: true,
+  }).select('_id ownerUserId').lean();
+  if (obsoleteMarkets.length) {
+    await Market.updateMany(
+      { _id: { $in: obsoleteMarkets.map(market => market._id) } },
+      { $set: { isActive: false } },
+    );
+    const ownerIds = obsoleteMarkets.map(market => market.ownerUserId).filter(Boolean);
+    if (ownerIds.length) {
+      await User.updateMany(
+        { _id: { $in: ownerIds }, role: 'marketOwner' },
+        { $set: { status: 'disabled' } },
+      );
+    }
+  }
 
   const syncedBySlug = new Map(
     (await Market.find({ slug: { $in: markets.map(market => market.slug) } }).lean())
