@@ -6,37 +6,18 @@ import ForumPost from '../models/ForumPost.js';
 import PostRevision from '../models/PostRevision.js';
 import Comment from '../models/Comment.js';
 import MarketResult from '../models/MarketResult.js';
-import Congratulation from '../models/Congratulation.js';
 import { createForumPostSchema } from '../validators/forum.validators.js';
-import { sanitizeForumPostContent } from '../utils/forumPostContent.js';
-import { createGetForumPostHandler } from '../controllers/forumPost.controller.js';
-import { getForumPostLikeData, setForumPostLike } from '../utils/forumInteractions.js';
+import {
+  createDeleteForumCommentHandler,
+  createDeleteForumPostHandler,
+  createGetForumPostHandler,
+  createListForumPostsHandler,
+} from '../controllers/forumPost.controller.js';
+import { setForumPostLike } from '../utils/forumInteractions.js';
 
 const router = Router();
 
-router.get('/', authenticateOptional, async (req,res,next) => {
-  try {
-    const page=Math.max(1,Number(req.query.page)||1);
-    const limit=Math.min(50,Math.max(1,Number(req.query.limit)||20));
-    const filter={forumType:'guessing'};
-    if(req.query.mine==='true'){
-      if(!req.user)return next(Object.assign(new Error('Authentication required'),{status:401,code:'UNAUTHORIZED'}));
-      filter.authorId=req.user._id;
-      filter.postType='user';
-    }
-    const [posts,total]=await Promise.all([
-      ForumPost.find(filter).populate('authorId','username role pointsBalance').sort({createdAt:-1}).skip((page-1)*limit).limit(limit).lean(),
-      ForumPost.countDocuments(filter)
-    ]);
-    const ids=posts.map(p=>p._id);
-    const [comments,congrats,likeData]=await Promise.all([
-      Comment.find({postId:{$in:ids}}).populate('userId','username pointsBalance').sort({createdAt:1}).lean(),
-      Congratulation.find({originalPostId:{$in:ids}}).lean(),
-      getForumPostLikeData(ids,req),
-    ]);
-    res.json({success:true,data:{posts:posts.map(p=>({...p,content:sanitizeForumPostContent(p.content).html,comments:comments.filter(c=>c.postId.toString()===p._id.toString()),likesCount:likeData.countByPost.get(p._id.toString())||0,likedByMe:likeData.myPostIds.has(p._id.toString()),congratulation:congrats.find(c=>c.originalPostId.toString()===p._id.toString())||null})),pagination:{page,limit,total,pages:Math.ceil(total/limit)}}});
-  } catch(error){next(error)}
-});
+router.get('/', authenticateOptional, createListForumPostsHandler('guessing'));
 
 router.get('/:id', authenticateOptional, createGetForumPostHandler('guessing'));
 
@@ -59,6 +40,8 @@ router.patch('/:id', authenticate, validateRequest(createForumPostSchema), async
     res.json({success:true,message:'Post updated',data:{post}});
   } catch(error){next(error)}
 });
+
+router.delete('/:id', authenticate, authorizeRole('admin','superadmin'), createDeleteForumPostHandler('guessing'));
 
 router.get('/:id/revisions', authenticate, async (req,res,next) => {
   try {
@@ -86,6 +69,8 @@ router.post('/:id/comments', authenticateOptional, async (req,res,next) => {
     res.status(201).json({success:true,message:'Comment added',data:{comment}});
   } catch(error){next(error)}
 });
+
+router.delete('/:id/comments/:commentId', authenticate, authorizeRole('admin','superadmin'), createDeleteForumCommentHandler('guessing'));
 
 router.put('/:id/likes', authenticateOptional, async (req,res,next) => {
   try {

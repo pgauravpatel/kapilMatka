@@ -130,6 +130,8 @@
   line-height: 1.65;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+  font-weight: 500;
+  font-size: 30px !important;
 }
 
 .forum-post-content p {

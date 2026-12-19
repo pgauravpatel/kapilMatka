@@ -20,7 +20,7 @@
   border: 1px solid rgb(255 255 255 / 28%);
   border-radius: 22px;
   background:
-    radial-gradient(ellipse at 90% 15%, rgb(255 255 255 / 24%), transparent 34%), linear-gradient(120deg, #006f04 0%, #aaa 53%, #eee8ff 100%);
+    #00853e;
   color: #fff;
   text-align: left;
 }
@@ -213,17 +213,17 @@
 .forum-page > .forum-card {
   margin: 14px 0;
   padding: clamp(14px, 2vw, 22px);
-  border: 1px solid #dfe3f2;
+  border: 5px solid #ff6b6b;
   border-left: 5px solid #7354c4;
   border-radius: 15px;
-  background: radial-gradient(ellipse at 90% 15%, rgb(255 255 255 / 24%), transparent 34%), linear-gradient(120deg, #006f04 0%, #aaa 53%, #eee8ff 100%);
+  background: linear-gradient(130deg, #fff8df 0%, #fff 54%, #e5fbf7 100%);
   box-shadow: 0 7px 20px rgb(44 41 82 / 7%);
   text-align: left;
 }
 
 .forum-page > .forum-card:nth-of-type(even) {
   border-left-color: #e48a36;
-  background: radial-gradient(ellipse at 90% 15%, rgb(255 255 255 / 24%), transparent 34%), linear-gradient(120deg, #006f04 0%, #aaa 53%, #eee8ff 100%);
+  background: linear-gradient(130deg, #fff8df 0%, #fff 54%, #e5fbf7 100%);
 }
 
 .forum-post-header {
@@ -231,10 +231,11 @@
   margin-bottom: 12px;
   padding-bottom: 10px;
   border-bottom: 1px solid #ececf4;
+  color: #fff;
 }
 
 .forum-post-header b {
-  color: #342672;
+  color: #ffffff;
   font-size: 15px;
 }
 
@@ -249,6 +250,7 @@
   color: #24253a;
   line-height: 1.65;
   overflow-wrap: anywhere;
+  font-weight: 600;
 }
 
 .forum-post-content img {
@@ -734,6 +736,7 @@
 
 .forum-reward-note {
   margin-top: 8px;
+  color: #b00020;
 }
 
 .forum-modal {
@@ -875,11 +878,11 @@
   padding: 10px 14px;
   border: 0;
   border-radius: 10px;
-  background: linear-gradient(100deg, #d9edff, #4eb3ff);
+  background: #7251bd;
 }
 
 .forum-page > .forum-card:nth-of-type(even) .forum-post-header {
-  background: linear-gradient(100deg, #d9edff, #4eb3ff);
+  background: #7251bd;
 }
 
 .forum-page .forum-post-header b,
@@ -1098,5 +1101,462 @@
 
   .forum-page .forum-post-actions > button {
     flex: 1 1 115px;
+  }
+}
+
+.forum-post-header-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  color: #fff;
+}
+
+.forum-delete-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  padding: 0;
+  border: 1px solid rgb(185 28 28 / 25%);
+  border-radius: 8px;
+  background: rgb(254 242 242 / 92%);
+  color: #b91c1c;
+  cursor: pointer;
+  transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+
+.forum-delete-icon-btn:hover {
+  border-color: #b91c1c;
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.forum-delete-icon-btn:focus-visible {
+  outline: 2px solid #b91c1c;
+  outline-offset: 2px;
+}
+
+.forum-page .forum-latest-comment {
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.forum-latest-comment-body {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 7px;
+  min-width: 0;
+  text-align: center;
+}
+
+.forum-comment-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.forum-delete-copy {
+  margin: 0 0 14px;
+  color: #364152;
+  line-height: 1.5;
+}
+
+.forum-delete-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.forum-delete-confirm-btn {
+  min-height: 40px;
+  padding: 8px 18px;
+  border: 1px solid #b91c1c;
+  border-radius: 8px;
+  background: #dc2626;
+  color: #fff;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.forum-delete-confirm-btn:hover:not(:disabled) {
+  background: #b91c1c;
+}
+
+.forum-delete-confirm-btn:disabled {
+  cursor: wait;
+  opacity: .65;
+}
+
+@media (max-width: 700px) {
+  .forum-post-header-meta small {
+    max-width: none;
+    color: #fff;
+  }
+}
+
+.forum-post-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 14px calc(-1 * clamp(14px, 2vw, 22px)) calc(-1 * clamp(14px, 2vw, 22px));
+  padding: 12px clamp(14px, 2vw, 24px);
+  border-top: 1px solid rgb(253 230 138 / 80%);
+  border-radius: 0 0 14px 10px;
+  background: rgb(117 47 47 / 80%);
+}
+
+.forum-footer-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.forum-footer-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #fff;
+  color: #334155;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.25;
+  cursor: pointer;
+  transition: border-color .15s ease, color .15s ease, background .15s ease;
+}
+
+.forum-footer-btn svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.forum-footer-btn:disabled {
+  cursor: wait;
+  opacity: .6;
+}
+
+.forum-footer-like:hover,
+.forum-footer-like.is-liked {
+  border-color: #34d399;
+  color: #045d23;
+}
+
+.forum-footer-like.is-liked {
+  background: #ecfdf5;
+}
+
+.forum-footer-comment:hover {
+  border-color: #a5b4fc;
+  color: #312e81;
+}
+
+.forum-footer-share:hover {
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+.forum-footer-btn.forum-congratulate-btn {
+  border-color: #f2d676;
+  background: #fff7db;
+  color: #765900;
+}
+
+.forum-footer-btn.forum-congratulate-btn:hover {
+  background: #ffedb0;
+}
+
+.forum-num-chip {
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+}
+
+.forum-footer-like.is-liked .forum-num-chip {
+  color: #045d23;
+}
+
+.forum-footer-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.forum-footer-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #fff;
+  color: #475569;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.25;
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease;
+}
+
+.forum-footer-nav-btn svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.forum-footer-nav-btn:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+@media (max-width: 600px) {
+  .forum-post-footer {
+    gap: 8px;
+    padding: 10px 12px;
+  }
+
+  .forum-footer-group,
+  .forum-footer-nav {
+    gap: 6px;
+  }
+}
+
+/* Experts Forum Weekly Top 5 Winners Card */
+.expert-top5-card {
+  margin: 0 0 20px;
+  padding: clamp(16px, 3vw, 24px);
+  border: 2px solid #f59e0b;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 48%, #ecfdf5 100%);
+  box-shadow: 0 10px 26px rgb(180 83 9 / 14%);
+  text-align: left;
+}
+
+.expert-top5-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.expert-top5-kicker {
+  display: inline-block;
+  margin-bottom: 4px;
+  color: #b45309;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.expert-top5-header h2 {
+  margin: 0;
+  color: #78350f;
+  font-size: clamp(20px, 3.2vw, 26px);
+  font-weight: 900;
+}
+
+.expert-top5-dates {
+  margin: 4px 0 0;
+  color: #57534e;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.expert-top5-prize {
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: linear-gradient(110deg, #047857, #059669);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 900;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgb(4 120 87 / 24%);
+}
+
+.expert-top5-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.expert-top5-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid rgb(217 119 6 / 24%);
+  border-radius: 12px;
+  background: rgb(255 255 255 / 86%);
+}
+
+.expert-top5-row.has-winner {
+  border-color: #f59e0b;
+  background: #fff;
+  box-shadow: 0 3px 10px rgb(180 83 9 / 10%);
+}
+
+.expert-top5-rank {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.expert-top5-name {
+  flex: 1;
+  min-width: 0;
+  color: #1c1917;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.expert-top5-points {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #065f46;
+  font-size: 13px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.expert-top5-empty {
+  color: #78716c;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* Experts Forum Posting Point System Rules */
+.expert-points-panel {
+  margin: 20px 0 18px;
+  padding: clamp(14px, 2.5vw, 22px);
+  border: 2px solid #f59e0b;
+  border-radius: 14px;
+  background: linear-gradient(140deg, #fff9e6 0%, #ffffff 55%, #ecfdf5 100%);
+  box-shadow: 0 6px 18px rgb(180 83 9 / 10%);
+}
+
+.expert-points-banner {
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: linear-gradient(110deg, #b45309, #d97706, #047857);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+  text-align: center;
+  letter-spacing: .01em;
+}
+
+.expert-points-banner strong {
+  color: #fef08a;
+  font-weight: 900;
+}
+
+.expert-points-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.expert-points-heading > span {
+  font-size: 24px;
+}
+
+.expert-points-heading h3 {
+  margin: 0 0 2px;
+  color: #78350f;
+  font-size: 18px;
+  font-weight: 900;
+}
+
+.expert-points-heading p {
+  margin: 0;
+  color: #57534e;
+  font-size: 13px;
+}
+
+.expert-points-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.expert-points-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid #fde68a;
+  border-radius: 10px;
+  background: #fff;
+  color: #1f2937;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.expert-point-badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #fef3c7;
+  border: 1px solid #f59e0b;
+  color: #92400e;
+  font-size: 13px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.expert-points-note {
+  margin: 14px 0 0;
+  padding: 10px 14px;
+  border-left: 4px solid #059669;
+  border-radius: 8px;
+  background: #ecfdf5;
+  color: #064e3b;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+@media (max-width: 600px) {
+  .expert-top5-prize {
+    width: 100%;
+    text-align: center;
+  }
+
+  .expert-points-list li {
+    padding: 9px 11px;
+    font-size: 13px;
   }
 }

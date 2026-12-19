@@ -51,6 +51,25 @@ function indiaTodayUtcMidnight(now = new Date()) {
   return new Date(Date.UTC(Number(dateParts.year), Number(dateParts.month) - 1, Number(dateParts.day)));
 }
 
+function isSameCompleteResult(a, b) {
+  if (!a || !b) return false;
+  return Boolean(
+    a.openPanel && b.openPanel && a.openPanel === b.openPanel
+    && a.jodi && b.jodi && a.jodi === b.jodi
+    && a.closePanel && b.closePanel && a.closePanel === b.closePanel,
+  );
+}
+
+async function findPreviousResult(marketId, resultDate) {
+  return MarketChartData.findOne(
+    { marketId, resultDate: { $lt: resultDate } },
+    null,
+    { sort: { resultDate: -1 } },
+  )
+    .select('openPanel jodi closePanel')
+    .lean();
+}
+
 export async function saveDeclaredResults(entries, fetchedAt) {
   const markets = await Market.find({ isActive: true }).select('_id name slug').lean();
   const marketsByKey = new Map();
@@ -66,17 +85,12 @@ export async function saveDeclaredResults(entries, fetchedAt) {
     const market = marketsByKey.get(normalizeMarketKey(entry.name)) || marketsByKey.get(entry.key);
     if (!market || !fields) continue;
 
-    const set = { source: 'dpboss-live', sourceUpdatedAt: fetchedAt };
-    for (const [field, value] of Object.entries(fields)) {
-      if (field === 'jodi') continue;
-      if (value !== null) set[field] = value;
-    }
+    const existing = await MarketChartData.findOne({ marketId: market._id, resultDate })
+      .select('jodi openPanel openResult closeResult closePanel source')
+      .lean();
 
-    if (fields.jodi !== null) {
-      const existing = await MarketChartData.findOne({ marketId: market._id, resultDate })
-        .select('jodi openResult closeResult closePanel source')
-        .lean();
-      if (existing?.source === 'market-owner') {
+    if (existing?.source === 'market-owner') {
+      if (fields.jodi !== null) {
         const closeDigit = existing.closeResult || existing.closePanel?.slice(-1);
         const manualJodi = closeDigit
           ? mergeCloseJodi(existing.jodi, existing.openResult, closeDigit)
@@ -88,11 +102,43 @@ export async function saveDeclaredResults(entries, fetchedAt) {
             { new: true, runValidators: true },
           );
         }
-        continue;
       }
-      const mergedJodi = fields.closePanel === null
-        ? mergeOpenJodi(existing?.jodi, fields.openResult)
-        : mergeCloseJodi(existing?.jodi, fields.openResult || existing?.openResult, fields.closeResult, fields.jodi);
+      continue;
+    }
+
+    // Do not copy the previous day's complete result into today before today's result is declared.
+    if (!existing && fields.closePanel !== null) {
+      const previous = await findPreviousResult(market._id, resultDate);
+      if (isSameCompleteResult(fields, previous)) continue;
+    }
+
+    const set = { source: 'dpboss-live', sourceUpdatedAt: fetchedAt };
+    for (const [field, value] of Object.entries(fields)) {
+      if (field === 'jodi') continue;
+      if (value !== null) set[field] = value;
+    }
+
+    if (fields.closePanel === null) {
+      let shouldClearStaleClose = !existing || existing.source !== 'dpboss-live';
+      if (!shouldClearStaleClose && (existing.closePanel || existing.closeResult)) {
+        const previous = await findPreviousResult(market._id, resultDate);
+        shouldClearStaleClose = isSameCompleteResult(existing, previous);
+      }
+      if (shouldClearStaleClose) {
+        set.closeResult = null;
+        set.closePanel = null;
+        set.jodi = fields.openResult;
+      } else {
+        const mergedJodi = mergeOpenJodi(existing.jodi, fields.openResult);
+        if (mergedJodi !== null) set.jodi = mergedJodi;
+      }
+    } else if (fields.jodi !== null) {
+      const mergedJodi = mergeCloseJodi(
+        existing?.jodi,
+        fields.openResult || existing?.openResult,
+        fields.closeResult,
+        fields.jodi,
+      );
       if (mergedJodi !== null) set.jodi = mergedJodi;
     }
 
