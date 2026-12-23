@@ -216,6 +216,17 @@
   margin-bottom: 18px;
 }
 
+.forum-composer-limit-note {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 9px 11px;
+  border-radius: 9px;
+  background: #eef7f0;
+  color: #315c3b;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
 .forum-structured-fields > label,
 .forum-number-field-group {
   display: grid;

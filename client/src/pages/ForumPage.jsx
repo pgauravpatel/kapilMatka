@@ -219,7 +219,7 @@ export default function ForumPage({experts=false}){
  })}
  {!loading&&posts.length===0&&<div className="panel">{myPosts?'You have not posted in this forum yet.':'No posts yet.'}</div>}
  <nav className="forum-pagination" aria-label="Forum page navigation"><Pagination page={page} setPage={setPage} total={pages}/></nav>
- <Modal open={composer} title="Create Post" onClose={()=>setComposer(false)} variant="drawer"><div className="forum-post-composer"><div className="forum-structured-fields">
+ <Modal open={composer} title="Create Post" onClose={()=>setComposer(false)} variant="drawer"><div className="forum-post-composer">{!canManagePosts&&<p className="forum-composer-limit-note">You can post once per market for Open and once for Close each day.</p>}<div className="forum-structured-fields">
   <label>Market<select className="input" value={composerForm.marketId} onChange={event=>setComposerForm(current=>({...current,marketId:event.target.value}))}><option value="">Choose a market</option>{composerMarkets.map(market=><option key={market.id||market._id} value={market.id||market._id}>{market.name}</option>)}</select></label>
   <label>Position<select className="input" value={composerForm.position} onChange={event=>setComposerForm(current=>({...current,position:event.target.value,jodi:event.target.value==='open'?current.jodi:['']}))}><option value="open">Open</option><option value="close">Close</option></select></label>
   {[

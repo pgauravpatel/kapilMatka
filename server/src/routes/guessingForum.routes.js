@@ -6,7 +6,7 @@ import ForumPost from '../models/ForumPost.js';
 import PostRevision from '../models/PostRevision.js';
 import Comment from '../models/Comment.js';
 import MarketResult from '../models/MarketResult.js';
-import { resolveForumPostContent } from '../utils/forumPostComposer.js';
+import { getIndiaLocalDateKey, isDailyMarketPositionDuplicate, resolveForumPostContent } from '../utils/forumPostComposer.js';
 import { createForumPostSchema } from '../validators/forum.validators.js';
 import {
   createDeleteForumCommentHandler,
@@ -25,8 +25,14 @@ router.get('/:id', authenticateOptional, createGetForumPostHandler('guessing'));
 router.post('/', authenticate, authorizeRole('user','expert','admin','superadmin'), validateRequest(createForumPostSchema), async (req,res,next) => {
   try {
     let content=req.validated.body.content;
-    if(req.validated.body.composition){const result=await resolveForumPostContent(req.validated.body.composition,'guessing');if(result.error)return next(Object.assign(new Error(result.error),{status:400,code:'VALIDATION_ERROR'}));content=result.content;}
-    const post=await ForumPost.create({forumType:'guessing',postType:'user',authorId:req.user._id,authorType:'user',content,marketResultId:req.validated.body.marketResultId||undefined});
+    const composition=req.validated.body.composition;
+    const isAdmin=['admin','superadmin'].includes(req.user.role);
+    if(!composition&&!isAdmin)return next(Object.assign(new Error('Choose a market and position to create a post.'),{status:400,code:'VALIDATION_ERROR'}));
+    let dailySlot={};
+    if(composition){const result=await resolveForumPostContent(composition,'guessing');if(result.error)return next(Object.assign(new Error(result.error),{status:400,code:'VALIDATION_ERROR'}));content=result.content;if(!isAdmin){const composerDate=getIndiaLocalDateKey();const duplicate=await ForumPost.exists({authorId:req.user._id,composerMarketId:composition.marketId,composerDate,composerPosition:composition.position});if(duplicate)return next(Object.assign(new Error(`You have already posted for this market's ${composition.position} position today.`),{status:409,code:'DAILY_MARKET_POSITION_LIMIT'}));dailySlot={composerMarketId:composition.marketId,composerDate,composerPosition:composition.position};}}
+    let post;
+    try{post=await ForumPost.create({forumType:'guessing',postType:'user',authorId:req.user._id,authorType:'user',content,marketResultId:req.validated.body.marketResultId||undefined,...dailySlot});}
+    catch(error){if(isDailyMarketPositionDuplicate(error))return next(Object.assign(new Error(`You have already posted for this market's ${req.validated.body.composition.position} position today.`),{status:409,code:'DAILY_MARKET_POSITION_LIMIT'}));throw error;}
     res.status(201).json({success:true,message:'Post created',data:{post}});
   } catch(error){next(error)}
 });

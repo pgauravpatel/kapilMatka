@@ -61,3 +61,21 @@ export async function resolveForumPostContent(composition, forumType) {
   const { sanitized, error } = validateComposedPost(content);
   return { content: sanitized.html, error };
 }
+
+export function getIndiaLocalDateKey(date = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(date);
+  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  return `${values.year}-${values.month}-${values.day}`;
+}
+
+export function isDailyMarketPositionDuplicate(error) {
+  return error?.code === 11000
+    && error?.keyPattern?.composerMarketId
+    && error?.keyPattern?.composerDate
+    && error?.keyPattern?.composerPosition;
+}
