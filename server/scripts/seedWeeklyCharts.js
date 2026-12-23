@@ -11,8 +11,13 @@ try {
   console.log(`Saved ${snapshot.charts.length} weekly charts for the week starting ${snapshot.weekStart}.`);
   for (const chart of snapshot.charts) console.log(`${chart.title}: ${chart.lines.length} rows`);
 } catch (error) {
-  console.error('Weekly chart seed failed:', error.message);
-  process.exitCode = 1;
+  if (error.code === 'WEEKLY_CHARTS_INCOMPLETE') {
+    console.warn('Weekly chart seed skipped:', error.message);
+    console.warn('The existing weekly snapshot was left untouched; the server watcher will retry when DPBoss publishes complete charts.');
+  } else {
+    console.error('Weekly chart seed failed:', error.message);
+    process.exitCode = 1;
+  }
 } finally {
   if (mongoose.connection.readyState !== 0) await mongoose.disconnect();
 }
