@@ -24,53 +24,50 @@ export function createListForumPostsHandler(forumType) {
         filter.postType = 'user';
       }
 
-      const [allCongrats, total] = await Promise.all([
-        Congratulation.find({ forumType }).lean(),
+      const [orderedPostIds, total] = await Promise.all([
+        ForumPost.aggregate([
+          { $match: filter },
+          {
+            $lookup: {
+              from: Congratulation.collection.name,
+              localField: '_id',
+              foreignField: 'originalPostId',
+              as: '_activity',
+            },
+          },
+          {
+            $addFields: {
+              _postActivityAt: { $ifNull: ['$updatedAt', '$createdAt'] },
+              _congratulationActivityAt: { $ifNull: [{ $arrayElemAt: ['$_activity.createdAt', 0] }, '$createdAt'] },
+            },
+          },
+          {
+            $addFields: {
+              _lastActivityAt: {
+                $cond: [
+                  { $gt: ['$_congratulationActivityAt', '$_postActivityAt'] },
+                  '$_congratulationActivityAt',
+                  '$_postActivityAt',
+                ],
+              },
+            },
+          },
+          { $sort: { _lastActivityAt: -1, createdAt: -1, _id: -1 } },
+          { $skip: skip },
+          { $limit: limit },
+          { $project: { _id: 1 } },
+        ]),
         ForumPost.countDocuments(filter),
       ]);
 
-      const sortedCongrats = [...allCongrats].sort(
-        (a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0),
-      );
-      const congratsByPost = new Map(
-        sortedCongrats.map(c => [c.originalPostId.toString(), c]),
-      );
-      const congratulatedIds = sortedCongrats.map(c => c.originalPostId);
-
-      let posts;
-      if (congratulatedIds.length) {
-        const congratulatedOrder = new Map(
-          congratulatedIds.map((id, index) => [id.toString(), index]),
-        );
-        const congratulatedPosts = await ForumPost.find({ ...filter, _id: { $in: congratulatedIds } })
-          .populate('authorId', 'username role pointsBalance')
-          .lean();
-        congratulatedPosts.sort(
-          (a, b) => congratulatedOrder.get(a._id.toString()) - congratulatedOrder.get(b._id.toString()),
-        );
-
-        const pageCongrats = congratulatedPosts.slice(skip, skip + limit);
-        if (pageCongrats.length < limit) {
-          const regularSkip = Math.max(0, skip - congratulatedPosts.length);
-          const regularLimit = limit - pageCongrats.length;
-          const regularPosts = await ForumPost.find({ ...filter, _id: { $nin: congratulatedIds } })
-            .populate('authorId', 'username role pointsBalance')
-            .sort({ createdAt: -1 })
-            .skip(regularSkip)
-            .limit(regularLimit)
-            .lean();
-          posts = [...pageCongrats, ...regularPosts];
-        } else {
-          posts = pageCongrats;
-        }
-      } else {
-        posts = await ForumPost.find(filter)
-          .populate('authorId', 'username role pointsBalance')
-          .sort({ createdAt: -1 })
-          .skip(skip)
-          .limit(limit)
-          .lean();
-      }
+      const orderedIds = orderedPostIds.map(post => post._id);
+      const [loadedPosts, allCongrats] = await Promise.all([
+        ForumPost.find({ _id: { $in: orderedIds } }).populate('authorId', 'username role pointsBalance').lean(),
+        Congratulation.find({ forumType }).lean(),
+      ]);
+      const postById = new Map(loadedPosts.map(post => [post._id.toString(), post]));
+      const posts = orderedIds.map(id => postById.get(id.toString())).filter(Boolean);
+      const congratsByPost = new Map(allCongrats.map(congratulation => [congratulation.originalPostId.toString(), congratulation]));
 
       const ids = posts.map(p => p._id);
       const [comments, likeData] = await Promise.all([

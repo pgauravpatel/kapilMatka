@@ -14,6 +14,7 @@ import {
   createListForumPostsHandler,
 } from '../controllers/forumPost.controller.js';
 import { setForumPostLike } from '../utils/forumInteractions.js';
+import { resolveForumPostContent } from '../utils/forumPostComposer.js';
 
 const router = Router();
 
@@ -23,7 +24,9 @@ router.get('/:id', authenticateOptional, createGetForumPostHandler('experts'));
 
 router.post('/', authenticate, requireExpertPermission(), validateRequest(createForumPostSchema), async (req,res,next) => {
   try {
-    const post=await ForumPost.create({forumType:'experts',postType:'user',authorId:req.user._id,authorType:'user',content:req.validated.body.content});
+    let content=req.validated.body.content;
+    if(req.validated.body.composition){const result=await resolveForumPostContent(req.validated.body.composition,'experts');if(result.error)return next(Object.assign(new Error(result.error),{status:400,code:'VALIDATION_ERROR'}));content=result.content;}
+    const post=await ForumPost.create({forumType:'experts',postType:'user',authorId:req.user._id,authorType:'user',content});
     res.status(201).json({success:true,message:'Expert post created',data:{post}});
   } catch(error){next(error)}
 });

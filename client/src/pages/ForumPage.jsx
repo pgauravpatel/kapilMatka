@@ -21,6 +21,9 @@ function TrashIcon(){
  </svg>;
 }
 
+function AddFieldIcon(){return <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M10 3v14M3 10h14"/></svg>}
+function RemoveFieldIcon(){return <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M3 10h14"/></svg>}
+
 function formatIndiaDate(value){
  if(!value)return '';
  return new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',day:'2-digit',month:'2-digit',year:'numeric'}).format(new Date(value));
@@ -31,7 +34,9 @@ export default function ForumPage({experts=false}){
  const [posts,setPosts]=useState([]);const [page,setPage]=useState(1);const [pages,setPages]=useState(1);const [loading,setLoading]=useState(true);const [error,setError]=useState('');
  const [myPosts,setMyPosts]=useState(false);
  const requestedSharedPost=useRef(null);const scrolledSharedPost=useRef(null);
- const [composer,setComposer]=useState(false);const [text,setText]=useState('');const [plainText,setPlainText]=useState('');const [actionError,setActionError]=useState('');const [copiedPostId,setCopiedPostId]=useState(null);
+ const [composer,setComposer]=useState(false);const [actionError,setActionError]=useState('');const [copiedPostId,setCopiedPostId]=useState(null);
+ const [composerMarkets,setComposerMarkets]=useState([]);const [composerLimits,setComposerLimits]=useState({ankLimit:10,jodiLimit:10,panelLimit:10});
+ const [composerForm,setComposerForm]=useState({marketId:'',position:'open',ank:[''],jodi:[''],panel:[''],details:'',detailsText:''});
  const [commentPost,setCommentPost]=useState(null);const [commentText,setCommentText]=useState('');const [commentError,setCommentError]=useState('');
  const [congrat,setCongrat]=useState(null);const [rewardMessage,setRewardMessage]=useState('');const [rewardPoints,setRewardPoints]=useState('10');
  const [likingPosts,setLikingPosts]=useState({});
@@ -47,6 +52,7 @@ export default function ForumPage({experts=false}){
  },[experts]);
  const load=useCallback(async()=>{setLoading(true);setError('');try{const res=await api.get(`/${endpoint}`,{params:{page,limit:20,...(myPosts?{mine:'true'}:{})}});setPosts(res.data.data.posts||[]);setPages(res.data.data.pagination?.pages||1)}catch(e){setError(apiError(e))}finally{setLoading(false)}},[endpoint,myPosts,page]);
  useEffect(()=>{load()},[load]);
+ useEffect(()=>{let active=true;Promise.all([api.get('/markets'),api.get(`/forum-composer-settings/${experts?'experts':'guessing'}`)]).then(([marketResponse,settingsResponse])=>{if(!active)return;const availableMarkets=marketResponse.data.data.markets||[];setComposerMarkets(availableMarkets);setComposerLimits(settingsResponse.data.data.settings)}).catch(e=>{if(active)setActionError(apiError(e))});return()=>{active=false}},[experts]);
  useEffect(()=>{
   if(loading)return;
   const fragment=window.location.hash.slice(1);
@@ -68,7 +74,11 @@ export default function ForumPage({experts=false}){
  },[endpoint,loading,posts]);
  const canPost=experts?(user&&(['admin','superadmin','expert'].includes(user.role)||(user.role==='user'&&user.expertsForumPostingEnabled))):!!user&&user.role!=='marketOwner';
  const canManagePosts=['admin','superadmin'].includes(user?.role);
- const submitPost=async()=>{setActionError('');const validationError=getForumPostValidationError(plainText);if(validationError){setActionError(validationError);return}try{await api.post(`/${endpoint}`,{content:text});setComposer(false);setText('');setPlainText('');await load()}catch(e){setActionError(apiError(e))}};
+ const submitPost=async()=>{setActionError('');const market=composerMarkets.find(item=>String(item.id||item._id)===String(composerForm.marketId));if(!market){setActionError('Choose a market.');return}const limits=[['ank',composerLimits.ankLimit,1],['jodi',composerLimits.jodiLimit,2],['panel',composerLimits.panelLimit,3]];const composition={marketId:composerForm.marketId,position:composerForm.position,ank:composerForm.ank.filter(Boolean),jodi:composerForm.position==='open'?composerForm.jodi.filter(Boolean):[],panel:composerForm.panel.filter(Boolean),details:composerForm.details};for(const[field,limit,digits]of limits){if(field==='jodi'&&composerForm.position!=='open')continue;const values=composition[field];if((limit>0&&values.length===0)||values.length>limit||values.some(value=>new RegExp(`^\\d{${digits}}$`).test(value)===false)){setActionError(`${field[0].toUpperCase()}${field.slice(1)} fields need ${digits} digit${digits===1?'':'s'} each, with no more than ${limit} field${limit===1?'':'s'}.`);return}}const completeText=[market.name,composerForm.position,composition.ank.join('---'),composition.jodi.join('---'),composition.panel.join('---'),composerForm.detailsText].filter(Boolean).join('\n');const validationError=getForumPostValidationError(completeText);if(validationError){setActionError(validationError);return}const escapeHtml=value=>String(value).replace(/[&<>"']/g,character=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[character]);const content=[`<p style="text-align:center"><strong>${escapeHtml(market.name)}</strong></p>`,`<p style="text-align:center">${composerForm.position==='open'?'Open':'Close'}</p>`,...limits.map(([field])=>composition[field].length?`<p style="text-align:center">${composition[field].join('---')}</p>`:'') ,composerForm.details].join('');try{await api.post(`/${endpoint}`,{content,composition});setComposer(false);await load()}catch(e){setActionError(apiError(e))}};
+ const openComposer=()=>{setActionError('');setComposerForm({marketId:composerMarkets[0]?.id||'',position:'open',ank:[''],jodi:[''],panel:[''],details:'',detailsText:''});setComposer(true)};
+ const updateNumberField=(field,index,value,digits)=>{if(value!==''&&!new RegExp(`^\\d{0,${digits}}$`).test(value))return;setComposerForm(current=>({...current,[field]:current[field].map((entry,itemIndex)=>itemIndex===index?value:entry)}))};
+ const addNumberField=(field,limit)=>setComposerForm(current=>current[field].length>=limit?current:{...current,[field]:[...current[field],'']});
+ const removeNumberField=(field,index)=>setComposerForm(current=>({...current,[field]:current[field].length===1?['']:current[field].filter((_,itemIndex)=>itemIndex!==index)}));
  const sharePost=async post=>{setActionError('');const postUrl=new URL('/',window.location.origin);postUrl.searchParams.set('forum',experts?'experts':'guessing');postUrl.searchParams.set('post',post._id);const postText=getForumPostText(post.content);if(navigator.share){try{await navigator.share({title:`Kapil Matka | ${experts?'Experts':'Guessing'} Forum`,text:postText,url:postUrl.toString()})}catch(error){if(error.name!=='AbortError')setActionError('Unable to share this post.')}return}try{await navigator.clipboard.writeText(`${postText}\n\n${postUrl.toString()}`);setCopiedPostId(post._id)}catch{setActionError('Sharing is unavailable in this browser.')}};
  const openComment=post=>{setCommentPost(post);setCommentText('');setCommentError('')};
  const submitComment=async()=>{setCommentError('');if(!commentText.trim()){setCommentError('Comment content is required.');return}try{await api.post(`/${endpoint}/${commentPost._id}/comments`,{content:commentText.trim()});setCommentText('');await load()}catch(e){setCommentError(apiError(e))}};
@@ -108,7 +118,7 @@ export default function ForumPage({experts=false}){
   </div>
   <div className="forum-hero-actions">
    {!user&&<div className="nav-auth-actions"><Link className="secondary-btn" to="/login">Login</Link><Link className="primary-btn" to="/register">Register</Link></div>}
-   {canPost&&<button className="primary-btn forum-create-btn" onClick={()=>{setText('');setPlainText('');setComposer(true);setActionError('')}}>Create Post</button>}
+   {canPost&&<button className="primary-btn forum-create-btn" onClick={openComposer}>Create Post</button>}
   </div>
  </section>
  {experts&&(
@@ -209,7 +219,13 @@ export default function ForumPage({experts=false}){
  })}
  {!loading&&posts.length===0&&<div className="panel">{myPosts?'You have not posted in this forum yet.':'No posts yet.'}</div>}
  <nav className="forum-pagination" aria-label="Forum page navigation"><Pagination page={page} setPage={setPage} total={pages}/></nav>
- <Modal open={composer} title="Create Post" onClose={()=>setComposer(false)} variant="drawer"><div className="forum-post-composer"><EditorLoadBoundary><Suspense fallback={<div className="rich-text-editor-loading">Loading editor...</div>}><RichTextEditor content={getForumPostEditorContent(text)} onChange={(html,plain)=>{setText(html);setPlainText(plain)}} invalid={!!actionError}/></Suspense></EditorLoadBoundary><div className="forum-post-form-actions">{actionError&&<p className="error-text" role="alert">{actionError}</p>}<button className="primary-btn" onClick={submitPost} disabled={loading}>Publish Post</button></div></div></Modal>
+ <Modal open={composer} title="Create Post" onClose={()=>setComposer(false)} variant="drawer"><div className="forum-post-composer"><div className="forum-structured-fields">
+  <label>Market<select className="input" value={composerForm.marketId} onChange={event=>setComposerForm(current=>({...current,marketId:event.target.value}))}><option value="">Choose a market</option>{composerMarkets.map(market=><option key={market.id||market._id} value={market.id||market._id}>{market.name}</option>)}</select></label>
+  <label>Position<select className="input" value={composerForm.position} onChange={event=>setComposerForm(current=>({...current,position:event.target.value,jodi:event.target.value==='open'?current.jodi:['']}))}><option value="open">Open</option><option value="close">Close</option></select></label>
+  {[
+   ['ank','Ank',1,composerLimits.ankLimit],['jodi','Jodi',2,composerLimits.jodiLimit],['panel','Panel',3,composerLimits.panelLimit],
+  ].filter(([field,,,limit])=>limit>0&&(field!=='jodi'||composerForm.position==='open')).map(([field,label,digits,limit])=><fieldset className="forum-number-field-group" key={field}><legend>{label}</legend>{composerForm[field].map((value,index)=><div className="forum-number-input-row" key={`${field}-${index}`}><input className="input" aria-label={`${label} number ${index+1}`} type="text" inputMode="numeric" autoComplete="off" pattern={`[0-9]{${digits}}`} maxLength={digits} value={value} onChange={event=>updateNumberField(field,index,event.target.value,digits)} required/><div className="forum-number-field-actions">{index>0&&<button type="button" aria-label={`Remove ${label} field ${index+1}`} onClick={()=>removeNumberField(field,index)}><RemoveFieldIcon/></button>}{composerForm[field].length<limit&&<button type="button" aria-label={`Add ${label} field`} onClick={()=>addNumberField(field,limit)}><AddFieldIcon/></button>}</div></div>)}</fieldset>)}
+ </div><label className="forum-extra-details-label">Extra description</label><EditorLoadBoundary><Suspense fallback={<div className="rich-text-editor-loading">Loading editor...</div>}><RichTextEditor content={getForumPostEditorContent(composerForm.details)} onChange={(html,plain)=>setComposerForm(current=>({...current,details:html,detailsText:plain}))} invalid={!!actionError}/></Suspense></EditorLoadBoundary><div className="forum-post-form-actions">{actionError&&<p className="error-text" role="alert">{actionError}</p>}<button className="primary-btn" onClick={submitPost} disabled={loading}>Publish Post</button></div></div></Modal>
  <Modal open={!!commentPost} title="Comments" className="forum-modal" onClose={()=>setCommentPost(null)}><div className="forum-comments-modal">
     <div className="forum-comments-list">{(posts.find(post=>post._id===commentPost?._id)?.comments||[]).slice().reverse().map(comment=><div className="forum-comment" key={comment._id}><div className="forum-comment-header"><b>{comment.displayName||(comment.userId?`${comment.userId.username} (Reward Point: ${comment.userId.pointsBalance??0})`:'Visitor')}</b>{canManagePosts&&<button type="button" className="forum-delete-icon-btn" aria-label="Delete comment" title="Delete comment" onClick={()=>requestDeleteComment(commentPost._id,comment._id)}><TrashIcon/></button>}</div><p>{comment.content}</p><small>{new Date(comment.createdAt).toLocaleString()}</small></div>)}{!(posts.find(post=>post._id===commentPost?._id)?.comments||[]).length&&<p className="forum-no-comments">No comments yet. Start the conversation.</p>}</div>
   <form className="forum-comment-form" onSubmit={event=>{event.preventDefault();submitComment()}}><textarea className="input" rows="3" maxLength="2000" value={commentText} onChange={e=>setCommentText(e.target.value)} placeholder="Write a comment..." aria-label="Write a comment"/>{commentError&&<p className="error-text" role="alert">{commentError}</p>}<button className="primary-btn" type="submit">Comment</button></form>

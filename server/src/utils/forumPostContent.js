@@ -31,7 +31,11 @@ export function sanitizeForumPostContent(content) {
     }
 
     for (const attribute of Object.keys(element.attribs || {})) {
-      $(element).removeAttr(attribute);
+      if (attribute === 'style' && tag === 'p' && /^\s*text-align\s*:\s*center\s*;?\s*$/i.test(element.attribs.style)) {
+        $(element).attr('style', 'text-align: center');
+      } else {
+        $(element).removeAttr(attribute);
+      }
     }
   });
 

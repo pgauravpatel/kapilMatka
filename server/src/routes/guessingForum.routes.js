@@ -6,6 +6,7 @@ import ForumPost from '../models/ForumPost.js';
 import PostRevision from '../models/PostRevision.js';
 import Comment from '../models/Comment.js';
 import MarketResult from '../models/MarketResult.js';
+import { resolveForumPostContent } from '../utils/forumPostComposer.js';
 import { createForumPostSchema } from '../validators/forum.validators.js';
 import {
   createDeleteForumCommentHandler,
@@ -23,7 +24,9 @@ router.get('/:id', authenticateOptional, createGetForumPostHandler('guessing'));
 
 router.post('/', authenticate, authorizeRole('user','expert','admin','superadmin'), validateRequest(createForumPostSchema), async (req,res,next) => {
   try {
-    const post=await ForumPost.create({forumType:'guessing',postType:'user',authorId:req.user._id,authorType:'user',content:req.validated.body.content,marketResultId:req.validated.body.marketResultId||undefined});
+    let content=req.validated.body.content;
+    if(req.validated.body.composition){const result=await resolveForumPostContent(req.validated.body.composition,'guessing');if(result.error)return next(Object.assign(new Error(result.error),{status:400,code:'VALIDATION_ERROR'}));content=result.content;}
+    const post=await ForumPost.create({forumType:'guessing',postType:'user',authorId:req.user._id,authorType:'user',content,marketResultId:req.validated.body.marketResultId||undefined});
     res.status(201).json({success:true,message:'Post created',data:{post}});
   } catch(error){next(error)}
 });

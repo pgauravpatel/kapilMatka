@@ -1,6 +1,7 @@
 import { Fragment,useEffect,useMemo,useRef,useState } from 'react';
 import { Link,useParams,useSearchParams } from 'react-router-dom';
 import api,{apiError} from '../services/api';
+import ChartAnnotationToolbar, { ChartConnectionOverlay } from '../components/market/ChartAnnotationTool';
 import './MarketChartPage.css';
 
 const DAY_LABELS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
@@ -48,6 +49,11 @@ export default function MarketChartPage(){
  const dayColumnWidth=85/resultDays;
  const todayIndia=indiaToday();
  const bottomRef=useRef(null);
+ const chartStageRef=useRef(null);
+ const [toolOpen,setToolOpen]=useState(false),[toolMode,setToolMode]=useState(null),[toolColor,setToolColor]=useState(null),[toolShape,setToolShape]=useState(null),[lineStyle,setLineStyle]=useState(null),[pendingStartId,setPendingStartId]=useState(null),[markings,setMarkings]=useState({}),[connections,setConnections]=useState([]),[history,setHistory]=useState([]);
+ const pushHistory=()=>setHistory(items=>[...items.slice(-49),{markings,connections}]);
+ const undo=()=>{if(!history.length)return;const previous=history[history.length-1];setMarkings(previous.markings);setConnections(previous.connections);setHistory(items=>items.slice(0,-1));setPendingStartId(null)};
+ const onChartCellClick=event=>{const cell=event.target.closest('[data-cell-id]');if(!cell||!toolMode)return;const id=cell.dataset.cellId;if(toolMode==='paint'){if(!toolColor||!toolShape)return;pushHistory();setMarkings(current=>({...current,[id]:{color:toolColor,shape:toolShape}}));setToolOpen(false)}else if(toolMode==='eraser'){if(markings[id]){pushHistory();setMarkings(current=>{const next={...current};delete next[id];return next})}}else if(toolMode==='connect'){if(!toolColor||!lineStyle)return;if(!pendingStartId){setPendingStartId(id);return}if(id===pendingStartId){setPendingStartId(null);return}pushHistory();setConnections(current=>[...current,{id:`line-${Date.now()}-${Math.random()}`,from:pendingStartId,to:id,color:toolColor,style:lineStyle}]);setPendingStartId(null)}};
  const retryLoad=()=>setReloadKey(current=>current+1);
  useEffect(()=>{
   let active=true;
@@ -88,7 +94,7 @@ export default function MarketChartPage(){
   <button className="primary-btn" type="button" disabled={loading||(showFullChart&&!error)} onClick={()=>{if(showFullChart)retryLoad();else setShowFullChart(true)}}>{loading&&showFullChart?'Loading Full Chart...':'View Full Chart'}</button>
   </div>
   <p className="market-chart-range-note">{showFullChart?'Showing all available chart history.':'Showing the latest 100 chart rows. Select View Full Chart to see all available history.'}</p>
-  <div className="chart-table-wrap weekly-chart market-chart-table-wrap">
+  <div className={`chart-table-wrap weekly-chart market-chart-table-wrap chart-annotation-stage${toolMode?` mode-${toolMode}`:''}`} ref={chartStageRef} onClick={onChartCellClick}>
   <table className={`chart-table market-record-table${mode==='jodi'?' jodi-only-chart':''}`}>
    <colgroup><col className="market-date-column"/>{visibleDays.flatMap(day=>mode==='jodi'
     ? <col key={day} style={{width:`${dayColumnWidth}%`}}/>
@@ -105,18 +111,18 @@ export default function MarketChartPage(){
      <td className="week-range">{row.week.split('\n').map((part,index)=><span key={index}>{part}</span>)}</td>
     {row.days.map(({record,date},index)=>{
       const future=isoDate(date)>todayIndia;
-      if(mode==='jodi')return <td key={index} className={`${jodiClassName(record)}${future?' future-result':''}`}>{record?.jodi||(future?'-':'**')}</td>;
+      const cellId=`${row.week}:${isoDate(date)}:${mode}`;
+      if(mode==='jodi')return <td key={index} data-cell-id={cellId} data-cell-anchor="true" className={`chart-annotatable-cell${markings[cellId]?' has-marking':''}${pendingStartId===cellId?' is-connect-start':''} ${jodiClassName(record)}${future?' future-result':''}`}><span className="chart-cell-content">{record?.jodi||(future?'-':'**')}</span></td>;
       const open=splitPanel(record?.openPanel||record?.openResult);
       const close=splitPanel(record?.closePanel||record?.closeResult);
       return <Fragment key={index}>
-       <td className={`chart-panel-value${record?'':' unknown-result'}${future?' future-result':''}`}>{future?'-':open.map((digit,digitIndex)=><span key={digitIndex}>{digit}</span>)}</td>
-       <td className={`${jodiClassName(record)}${future?' future-result':''}`}>{record?.jodi||(future?'-':'**')}</td>
-       <td className={`chart-panel-value${record?'':' unknown-result'}${future?' future-result':''}`}>{future?'-':close.map((digit,digitIndex)=><span key={digitIndex}>{digit}</span>)}</td>
+       {[['open',open],['jodi',record?.jodi||'**'],['close',close]].map(([kind,value])=>{const id=`${row.week}:${isoDate(date)}:result`;return <td key={kind} data-cell-id={id} data-cell-anchor={kind==='open'?'true':undefined} data-cell-group={kind==='open'?'result':undefined} className={`chart-annotatable-cell${kind==='jodi'?' '+jodiClassName(record):' chart-panel-value'+(record?'':' unknown-result')}${markings[id]?' has-marking':''}${pendingStartId===id?' is-connect-start':''}${future?' future-result':''}`}><span className="chart-cell-content">{future?'-':kind==='jodi'?value:value.map((digit,digitIndex)=><span key={digitIndex}>{digit}</span>)}</span></td>})}
       </Fragment>;
     })}
     </tr>)}</tbody>
    </table>
    {!loading&&!error&&weeklyRows.length===0&&<p className="market-chart-empty">No chart data is available for this market.</p>}
+   <ChartConnectionOverlay stageRef={chartStageRef} connections={connections} markings={markings} mode={toolMode} layoutVersion={`${rows.length}:${showFullChart}:${mode}`} onEraseConnection={id=>{pushHistory();setConnections(items=>items.filter(item=>item.id!==id))}} />
   </div>
   {!loading&&!error&&<div className="market-chart-footer-result"><strong>{market?.name?.toUpperCase()}</strong><span>{formatResult(rows[0],mode)}</span></div>}
   <nav className="market-chart-footer-actions" aria-label="Chart page actions">
@@ -125,5 +131,6 @@ export default function MarketChartPage(){
    <button className="secondary-btn" type="button" onClick={()=>window.scrollTo({top:0,behavior:'smooth'})}>▲ Go to Top</button>
   </nav>
   <div ref={bottomRef} className="market-chart-bottom" aria-hidden="true"/>
+  {!loading&&<ChartAnnotationToolbar isOpen={toolOpen} mode={toolMode} selectedColor={toolColor} selectedShape={toolShape} lineStyle={lineStyle} pendingStartId={pendingStartId} canUndo={history.length>0} canClear={Object.keys(markings).length>0||connections.length>0} onToggleOpen={()=>{if(toolOpen){setToolOpen(false)}else{setToolMode(current=>current||'paint');setToolOpen(true)}}} onClosePopup={()=>setToolOpen(false)} onSelectMode={next=>{if(next!==toolMode){setToolShape(null);setLineStyle(null)}setToolMode(next);setPendingStartId(null)}} onSelectColor={setToolColor} onSelectShape={setToolShape} onSelectLineStyle={setLineStyle} onUndo={undo} onClearAll={()=>{setMarkings({});setConnections([]);setHistory([]);setPendingStartId(null);setToolColor(null);setToolShape(null);setLineStyle(null);setToolMode(null);setToolOpen(false)}} onCancelStatus={()=>{setPendingStartId(null);setToolMode(null);setToolOpen(false)}}/>}
  </main>
 }

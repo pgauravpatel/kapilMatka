@@ -20,6 +20,9 @@ export default function AdminDashboard() {
   const [userCounts, setUserCounts] = useState({ total: 0, active: 0 });
   const [admins, setAdmins] = useState([]);
   const [markets, setMarkets] = useState([]);
+  const [composerForumType, setComposerForumType] = useState('guessing');
+  const [composerSettings, setComposerSettings] = useState({ guessing: { ankLimit: 10, jodiLimit: 10, panelLimit: 10 }, experts: { ankLimit: 10, jodiLimit: 10, panelLimit: 10 } });
+  const [savingComposerSettings, setSavingComposerSettings] = useState(false);
   const [userPage, setUserPage] = useState(1);
   const [userPages, setUserPages] = useState(1);
   const [adminForm, setAdminForm] = useState(blankAdmin);
@@ -58,9 +61,11 @@ export default function AdminDashboard() {
         api.get('/results/live'),
         api.get('/free-games/manage'),
         api.get('/notice-board'),
+        api.get('/forum-composer-settings/guessing'),
+        api.get('/forum-composer-settings/experts'),
       ];
       if (isSuperadmin) requests.push(api.get('/admin/admins'), api.get('/social-contacts'));
-      const [usersResult, marketsResult, liveResultsResult, freeGamesResult, noticeBoardResult, adminsResult, socialContactsResult] = await Promise.allSettled(requests);
+      const [usersResult, marketsResult, liveResultsResult, freeGamesResult, noticeBoardResult, guessingComposerResult, expertsComposerResult, adminsResult, socialContactsResult] = await Promise.allSettled(requests);
       const errors = [];
       if (usersResult.status === 'fulfilled') {
         setUsers(usersResult.value.data.data.users || []);
@@ -80,6 +85,12 @@ export default function AdminDashboard() {
       if (noticeBoardResult.status === 'fulfilled') {
         setNoticeBoard(noticeBoardResult.value.data.data.noticeBoard);
       } else errors.push(apiError(noticeBoardResult.reason));
+      const nextComposerSettings = {};
+      if (guessingComposerResult.status === 'fulfilled') nextComposerSettings.guessing = guessingComposerResult.value.data.data.settings;
+      else errors.push(apiError(guessingComposerResult.reason));
+      if (expertsComposerResult.status === 'fulfilled') nextComposerSettings.experts = expertsComposerResult.value.data.data.settings;
+      else errors.push(apiError(expertsComposerResult.reason));
+      if (nextComposerSettings.guessing && nextComposerSettings.experts) setComposerSettings(nextComposerSettings);
       if (adminsResult?.status === 'fulfilled') {
         setAdmins(adminsResult.value.data.data.users || []);
       } else if (adminsResult?.status === 'rejected') errors.push(apiError(adminsResult.reason));
@@ -366,6 +377,22 @@ export default function AdminDashboard() {
     setMarketForm(current => ({ ...current, owner: { ...current.owner, [field]: value } }));
   };
 
+  const saveComposerSettings = async (event) => {
+    event.preventDefault();
+    setSavingComposerSettings(true);
+    setError('');
+    setMessage('');
+    try {
+      const settings = composerSettings[composerForumType];
+      await api.put(`/forum-composer-settings/${composerForumType}`, settings);
+      setMessage(`${composerForumType === 'guessing' ? 'Guessing' : 'Expert'} post field limits saved.`);
+    } catch (requestError) {
+      setError(apiError(requestError));
+    } finally {
+      setSavingComposerSettings(false);
+    }
+  };
+
   return (
     <main className="page-wrap">
       <h1>{isSuperadmin ? 'Superadmin' : 'Admin'} Management</h1>
@@ -374,6 +401,24 @@ export default function AdminDashboard() {
       {message && <div className="panel" role="status">{message}</div>}
 
       {activeTab === 'settings' && <div className="admin-tab-content">
+      <section className="panel">
+        <h2>Forum Post Composer</h2>
+        <form onSubmit={saveComposerSettings} className="admin-form">
+          <label>Forum type
+            <select className="input" value={composerForumType} onChange={event => setComposerForumType(event.target.value)}>
+              <option value="guessing">Guessing forum</option><option value="experts">Expert forum</option>
+            </select>
+          </label>
+          {[
+            ['ankLimit', 'Maximum Ank fields'],
+            ['jodiLimit', 'Maximum Jodi fields'],
+            ['panelLimit', 'Maximum Panel fields'],
+          ].map(([field, label]) => <label key={field}>{label}
+            <input className="input" type="number" min="0" max="10" step="1" value={composerSettings[composerForumType][field]} onChange={event => setComposerSettings(current => ({ ...current, [composerForumType]: { ...current[composerForumType], [field]: Number(event.target.value) } }))} required />
+          </label>)}
+          <button className="primary-btn" type="submit" disabled={savingComposerSettings}>{savingComposerSettings ? 'Saving...' : 'Save Forum Limits'}</button>
+        </form>
+      </section>
       <section className="panel">
         <h2>Notice Board</h2>
         <form onSubmit={saveNoticeBoard} className="admin-form notice-board-form">
