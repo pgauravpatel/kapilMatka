@@ -73,7 +73,26 @@ function parseScope($, scope) {
     }
 
     const title = normalize(sourceTitle.replace(/^dpboss(?:\s*net)?\s*/i, ''));
-    charts.push({ type: chartType.type, title, lines });
+    let structuredLines = [];
+    if (chartType.type === 'weekly-patti') {
+      structuredLines = scope.find('.patti-body .ank-row').map((_, row) => {
+        const item = $(row);
+        const ank = normalize(item.find('.ank-circle').first().text());
+        const panels = normalize(item.clone().find('.ank-circle').remove().end().text());
+        return ank && panels ? `${ank}=>${panels}` : '';
+      }).get().filter(Boolean);
+    } else if (chartType.type === 'weekly-line') {
+      structuredLines = scope.find('.weekly-body .line-row').map((_, row) => {
+        const item = $(row);
+        const day = normalize(item.find('.ank-circle').first().text());
+        const digits = normalize(item.find('.line-digit').first().text());
+        return day && digits ? `${day} ${digits}` : '';
+      }).get().filter(Boolean);
+    } else if (chartType.type === 'weekly-jodi') {
+      const jodiBlock = $(titleElement).parent().find('p');
+      structuredLines = jodiBlock.map((_, row) => normalize($(row).text())).get().filter(Boolean);
+    }
+    charts.push({ type: chartType.type, title, lines: structuredLines.length ? structuredLines : lines });
   }
   return charts;
 }

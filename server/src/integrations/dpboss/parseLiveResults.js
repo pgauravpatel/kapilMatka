@@ -36,10 +36,21 @@ export function parseLiveResults(html) {
       .join('\n');
 
     if (result) entries.push({ name, key, result });
-
-    console.log(entries,'engtri');
-    
   });
+
+  const finalAnkLines = [];
+  $('.lucky-codes .lucky-code-cell').each((index, element) => {
+    const cell = $(element);
+    const name = (cell.attr('title') || '').replace(/\s+/g, ' ').trim();
+    const value = cell.find('.num').first().text().replace(/\s+/g, ' ').trim();
+    if (name && value) finalAnkLines.push(`${name} - ${value}`);
+  });
+
+  if (finalAnkLines.length) {
+    const existingFinalAnk = entries.find(entry => entry.key === 'final-ank');
+    if (existingFinalAnk) existingFinalAnk.result = finalAnkLines.join('\n');
+    else entries.push({ name: 'Final Ank', key: 'final-ank', result: finalAnkLines.join('\n') });
+  }
 
   if (!entries.length) {
     throw new Error('No live result entries or ank values were found in the source page');
