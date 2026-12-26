@@ -6,9 +6,9 @@ export function parseLiveResults(html) {
   const entries = [];
 
   if (container.length) {
-    const values = container.find('.h9');
+    const values = container.find('.lu-num');
 
-    container.find('.h8').each((index, element) => {
+    container.find('.lu-name').each((index, element) => {
       const name = $(element).text().replace(/\s+/g, ' ').trim();
       if (!name) return;
 

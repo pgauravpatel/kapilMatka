@@ -80,7 +80,7 @@ function parseScope($, scope) {
 
 export function parseWeeklyCharts(html) {
   const $ = load(html);
-  const roots = $('.sun-col').toArray();
+  const roots = $('.red-list').toArray();
   const scopes = roots.length ? roots.map(root => $(root)) : [$.root()];
   const chartsByType = new Map();
 
