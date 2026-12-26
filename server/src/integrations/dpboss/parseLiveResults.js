@@ -6,19 +6,17 @@ export function parseLiveResults(html) {
   const entries = [];
 
   if (container.length) {
-    const values = container.find('.lu-num');
-
-    container.find('.lu-name').each((index, element) => {
-      const name = $(element).text().replace(/\s+/g, ' ').trim();
+    container.find('.lu-card').each((index, card) => {
+      const name = $(card).find('.lu-name').first().text().replace(/\s+/g, ' ').trim();
       if (!name) return;
 
-      const result = values.eq(index).text().replace(/\s+/g, ' ').trim();
+      const result = $(card).find('.lu-num').first().text().replace(/\s+/g, ' ').trim();
       const key = name.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
       entries.push({ name, key, result: result || 'Loading...' });
     });
   }
 
-  $('h4').each((index, element) => {
+  $('.lu-name').each((index, element) => {
     const name = $(element).text().replace(/\s+/g, ' ').trim();
     const key = name.toLowerCase().replace(/\s+/g, '-');
     if (key !== 'golden-ank' && key !== 'final-ank') return;
@@ -38,6 +36,9 @@ export function parseLiveResults(html) {
       .join('\n');
 
     if (result) entries.push({ name, key, result });
+
+    console.log(entries,'engtri');
+    
   });
 
   if (!entries.length) {
