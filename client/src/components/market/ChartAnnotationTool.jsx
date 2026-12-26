@@ -388,9 +388,7 @@ export default function ChartAnnotationToolbar({
     ? (!selectedColor || !lineStyle
       ? `Choose ${!selectedColor && !lineStyle ? 'a color and line style' : !selectedColor ? 'a color' : 'a line style'} to connect cells`
       : pendingStartId ? 'Select destination cell' : 'Select first cell, then second cell to draw a line')
-    : mode === 'paint' && !isOpen
-      ? 'Paint mode active — tap any cell to mark'
-      : mode === 'eraser' && !isOpen
+    : mode === 'eraser' && !isOpen
         ? 'Eraser active — tap a marking or line to remove'
         : null;
 

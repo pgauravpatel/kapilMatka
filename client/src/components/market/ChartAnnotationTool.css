@@ -27,18 +27,6 @@
   cursor: pointer;
 }
 
-.chart-annotation-stage.mode-paint td.chart-annotatable-cell:hover {
-  box-shadow: inset 0 0 0 1.5px rgb(37 99 235 / 55%);
-}
-
-.chart-annotation-stage.mode-connect td.chart-annotatable-cell:hover:not(.is-connect-start) {
-  box-shadow: inset 0 0 0 1.5px rgb(37 99 235 / 55%);
-}
-
-.chart-annotation-stage.mode-eraser td.chart-annotatable-cell.has-marking:hover {
-  box-shadow: inset 0 0 0 2px rgb(220 38 38 / 65%);
-}
-
 .chart-cell-marking {
   position: absolute;
   inset: 0;
